@@ -13,7 +13,7 @@
     "typecheck": "pnpm -r run typecheck"
   },
   "devDependencies": {
-    "@convex-dev/eslint-plugin": "5.0.0",
+    "@convex-dev/eslint-plugin": "6.0.0",
     "@edge-runtime/vm": "catalog:",
     "@types/node": "catalog:",
     "pkg-pr-new": "0.0.91",
