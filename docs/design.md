@@ -205,6 +205,11 @@ pushes. The publisher supplies the files imported by the app's `convex/http.ts`.
 requires a conventional Convex project. Run one publish at a time per checkout and per deployment.
 The version file belongs to one checkout and the storage belongs to one deployment.
 
+Install the adapter and the stack with the same physical copy of `effect`. When linking another
+checkout, two copies at the same version can still have separate stores for redacted credentials.
+The publisher then cannot read the deployment key. Installing the package with the app's peers
+avoids that problem.
+
 `Convex.Functions` watches app sources, the lockfile, managed variables and target. Hosting adds
 public Vite variables, the mount, routing options and the contents of `.env`, `.env.local`,
 `.env.production` and `.env.production.local`, even when Git ignores them. A change to any value in

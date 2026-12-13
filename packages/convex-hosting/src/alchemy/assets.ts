@@ -84,14 +84,14 @@ export const viteAssets = (options: ViteOptions): FunctionAssets => ({
         .parse(options.notFoundHandling ?? "none"),
     };
     const stage = (signal: AbortSignal) => {
-      const { component, siteUrl } = connect(url, key, context, signal);
+      const connection = connect(url, key, context, signal);
       const publisher: Publisher = {
         cwd,
-        component,
+        component: (name) => connection.component(name),
         log: (message) => console.error(message),
         fetch: (input, init) => globalThis.fetch(input, { ...init, signal }),
       };
-      return { publisher, siteUrl };
+      return { publisher, siteUrl: () => connection.siteUrl() };
     };
     const missing = yield* Effect.tryPromise({
       try: (signal) => {

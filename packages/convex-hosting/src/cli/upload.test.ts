@@ -79,9 +79,9 @@ function fixture(installed: boolean) {
         not_found_handling: "single-page-application",
       },
       versionId,
-      deployment.push,
+      () => deployment.push(),
     );
-    return finish(deployment, versionId, deployment.siteUrl);
+    return finish(deployment, versionId, () => deployment.siteUrl());
   };
   return { cwd, deployment, events, pushes, logs, run };
 }

@@ -3,8 +3,8 @@ packages:
   - "examples/*"
 
 catalog:
-  # Alchemy #4244 at 3a7055f provides the asset binding on Functions.
-  "@alchemy.run/convex": "https://pkg.alchemy.run/@alchemy.run/convex/-/96cbdbc8eda49e3038683901ed7e06096a1d806f9c884be818e34de942ad8f16.tgz"
+  # Alchemy #4244 at 2100aba provides the asset binding on Functions.
+  "@alchemy.run/convex": "https://pkg.alchemy.run/@alchemy.run/convex/-/3175c1c87cd34e4add05a8d4798cbb50285948b97b63d78291210cd95df92968.tgz"
   # Distilled #2803 adds runFunction and runTestFunction. Replace with the first release that includes them.
   "@distilled.cloud/convex": "https://pkg.distilled.cloud/@distilled.cloud/convex/-/9e0d136a7b2431bfd8b2cbdabca3fefeefe22b7e16fe129fd0c67bbe4d0f58cc.tgz"
   "@convex-dev/auth": 2.0.0-beta.0
