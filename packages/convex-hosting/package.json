@@ -45,6 +45,10 @@
     "./publish": {
       "types": "./dist/publish.d.ts",
       "default": "./dist/publish.js"
+    },
+    "./alchemy": {
+      "types": "./dist/alchemy/index.d.ts",
+      "default": "./dist/alchemy/index.js"
     }
   },
   "scripts": {
@@ -60,16 +64,39 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@alchemy.run/convex": "catalog:",
+    "@distilled.cloud/convex": "catalog:",
+    "@effect/platform-node": "catalog:",
     "@types/node": "catalog:",
+    "alchemy": "catalog:",
     "convex": "catalog:",
     "convex-test": "catalog:",
+    "effect": "catalog:",
     "fast-check": "catalog:",
     "typescript": "catalog:",
     "undici": "catalog:",
     "vite-plus": "catalog:"
   },
   "peerDependencies": {
-    "convex": "^1.46.0"
+    "@alchemy.run/convex": "2.0.0-beta.88",
+    "@distilled.cloud/convex": "1.0.0-rc.23",
+    "alchemy": "2.0.0-beta.88",
+    "convex": "^1.46.0",
+    "effect": "4.2.0"
+  },
+  "peerDependenciesMeta": {
+    "@alchemy.run/convex": {
+      "optional": true
+    },
+    "@distilled.cloud/convex": {
+      "optional": true
+    },
+    "alchemy": {
+      "optional": true
+    },
+    "effect": {
+      "optional": true
+    }
   },
   "engines": {
     "node": ">=22"

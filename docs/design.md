@@ -219,6 +219,41 @@ The Node entry and the CLI share the upload, version file and mark. The Node ent
 and reads no deployment credentials. Run one publish at a time per checkout and per deployment,
 since the version file belongs to one checkout and the storage belongs to one deployment.
 
+### Alchemy and Vite
+
+The optional `@samebase/convex-hosting/alchemy` entry registers one resource, `ConvexHosting.Vite`.
+The app's existing provider keeps the project, deployments, and their deletion policies. Removing
+the site resource forgets the publish. Destroying the deployment removes its storage.
+
+The site hashes the app sources and lockfile with Alchemy's file rules, the deployment, public Vite
+variables, mount and routing options. The default inputs leave out `dist/` and the generated
+`.convex-hosting/`. Set `rootDir` for an app in a subdirectory. Use `memo.include` for build inputs
+outside the app, or `memo: false` for inputs that cannot be tracked. Keep generated files out of
+explicit includes. A matching hash skips the build and both deployment APIs.
+
+When inputs change, the provider checks the target URL against Convex. It builds in a child process
+with the app's Vite, passing public `VITE_*` variables and setting `VITE_CONVEX_URL` for this
+target. The app's Vite config and plugins must work under Node, including any prerendering. The site
+serves the client output. SSR still needs the app's server entry and a compatible adapter.
+
+Pass a lazy Effect returning a redacted management token as `Hosting.providers({ accessToken })` to
+reuse an existing credential source. A temporary hosting key lists the components, runs the mounted
+functions and reads storage URLs through inline queries. These use the same Convex endpoints as the
+CLI. With `initialEnv` the key also reads and sets environment variables. That optional callback
+receives the names present on the deployment and returns missing variables, for example a new auth
+key pair. It runs once before publishing, and cannot replace a name found in the read. As with
+deploys, serialize other writers to those variables.
+
+For each push the site calls the public `FunctionsProvider` from `@alchemy.run/convex/Functions`. It
+uses that provider's own temporary push key and supplies no managed variables. The hosting key is
+revoked on success or failure and expires after two hours. The site outputs its URL, version id and
+input hash. No keys or generated manifest enter its state.
+
+The Alchemy 2.0.0-beta.88 release uses the Convex CLI for the code push. The Score Four trial used
+the preview of [Alchemy #4244](https://github.com/alchemy-run/alchemy/pull/4244) at `320b496` with
+its matching Distilled Convex build for a CLI-free push. Both expose the same provider interface for
+a conventional Convex folder.
+
 ## Serve
 
 The app's `convex/http.ts` calls `routeAll`, which routes the site's action, one `pathPrefix: "/"`
@@ -568,6 +603,7 @@ or ChessMerge goes; the list is checked at every release. At 0.8.0 and 0.5.0 tha
 | hosting `routeAll`                                           | `convex/http.ts` of every app                                                                                                                      | The one entry: one `pathPrefix: "/"` route per method Convex routes, to the action that answers files, then `worker`, which is the Worker script; its absence is the files-only Worker. It returns the action for an app's exact routes past a component prefix |
 | hosting `convex.config`                                      | `convex/convex.config.ts` of every app                                                                                                             | Convex's component definition, for `app.use`                                                                                                                                                                                                                    |
 | hosting `_generated/component.js` (types)                    | The generated `api.d.ts` of every app                                                                                                              | Convex's codegen imports it for the component's API type                                                                                                                                                                                                        |
+| hosting `alchemy`                                            | Score Four                                                                                                                                         | Publish a Vite app and its functions as one Alchemy resource, leaving the deployment with its current owner                                                                                                                                                     |
 | hosting `publish` (Node)                                     | README deploy tool example, Score Four preview trial                                                                                               | A caller that owns the build and code push can use the same upload, install order and cleanup as the CLI                                                                                                                                                        |
 | CLI `deploy --build --dist [--dev \| --preview-name]`        | App scripts and CI                                                                                                                                 | The upload must run between the build and the push, with the deployment chosen by the same flags as Convex's CLI                                                                                                                                                |
 | CLI `--html-handling`, `--not-found-handling`                | SPA example (`single-page-application`); ChessMerge, server-rendered (`drop-trailing-slash`); Mail, files only (`none`, `single-page-application`) | Cloudflare's own asset settings, stored with the version                                                                                                                                                                                                        |

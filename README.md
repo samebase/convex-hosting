@@ -114,6 +114,37 @@ all. A single-page app adds `--not-found-handling single-page-application`. The
 [hello-world-assets-only](https://github.com/samebase/convex-hosting/tree/main/examples/hello-world-assets-only)
 examples are such sites.
 
+## Alchemy and Vite
+
+With a Convex Cloud deployment in an Alchemy stack, add a site to publish the Vite client and Convex
+functions together. Keep the usual component mount and `routeAll` in the app.
+
+```ts
+import * as Hosting from "@samebase/convex-hosting/alchemy";
+
+// Merge Hosting.providers() into the stack's providers.
+// In the stack, after declaring the Convex deployment
+const site =
+  yield *
+  Hosting.Vite("Site", {
+    deployment,
+    htmlHandling: "none",
+    notFoundHandling: "single-page-application",
+  });
+return { url: site.url };
+```
+
+The deployment supplies `deploymentName` and `url`. For a deployment from
+`@samebase/alchemy-convex`, use
+`deployment: { deploymentName: deployment.name, url: deployment.url }` and leave its `source` unset.
+The site owns the push. Use one publisher per deployment.
+
+This optional entry needs the app's Vite and the Alchemy peers in the package manifest.
+`Hosting.providers()` reads `CONVEX_ACCESS_TOKEN` when publishing. The build receives
+`VITE_CONVEX_URL` for the target deployment. Vite supplies the client output directory. See
+[the Alchemy integration](https://github.com/samebase/convex-hosting/blob/main/docs/design.md#alchemy-and-vite)
+for credentials, change detection, and the provider versions tested.
+
 ## Publishing from a deploy tool
 
 A Node tool that already builds the site and pushes Convex functions can publish the built directory
