@@ -3,9 +3,9 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, onTestFinished, test, vi } from "vite-plus/test";
-import { MARK_HEADER, MARK_PATH, type Assets } from "./client/manifest.js";
-import { VERSION_FILE } from "./cli/upload.js";
-import { publish, type HostingDeployment } from "./publish.js";
+import { MARK_HEADER, MARK_PATH, type Assets } from "../client/manifest.js";
+import { randomUUID } from "node:crypto";
+import { finish, type Publisher, uploadAndPush, VERSION_FILE } from "./upload.js";
 
 const site = "https://app.example";
 const cloud = "https://storage.example";
@@ -36,7 +36,10 @@ function fixture(installed: boolean) {
     return Response.json({ storageId: "stored" });
   });
 
-  const deployment: HostingDeployment = {
+  const deployment: Publisher & { push(): Promise<void>; siteUrl(): Promise<string> } = {
+    cwd,
+    log: (text) => logs.push(text),
+    fetch: globalThis.fetch,
     async component(name) {
       events.push("lookup " + name);
       if (!installed && pushes.length === 0) return { missing: "absent" };
@@ -65,16 +68,21 @@ function fixture(installed: boolean) {
       return site;
     },
   };
-  const run = () =>
-    publish({
-      cwd,
-      directory: "public",
-      component: "assets",
-      htmlHandling: "none",
-      notFoundHandling: "single-page-application",
+  const run = async () => {
+    const versionId = randomUUID();
+    await uploadAndPush(
       deployment,
-      log: (text) => logs.push(text),
-    });
+      {
+        dist: "public",
+        component: "assets",
+        html_handling: "none",
+        not_found_handling: "single-page-application",
+      },
+      versionId,
+      deployment.push,
+    );
+    return finish(deployment, versionId, deployment.siteUrl);
+  };
   return { cwd, deployment, events, pushes, logs, run };
 }
 
@@ -122,12 +130,6 @@ test("an uncertain first push never triggers a second upload, push or mark", asy
   await expect(run()).rejects.toBe(error);
   expect(events).toEqual(["lookup assets", "push"]);
   expect(existsSync(join(cwd, ".convex-hosting/first-install"))).toBe(false);
-});
-
-test("an empty build path never publishes the working directory", async () => {
-  const { cwd, deployment, events } = fixture(true);
-  await expect(publish({ cwd, directory: "", deployment })).rejects.toThrow("directory");
-  expect(events).toEqual([]);
 });
 
 test("a failed update after upload never contacts the site to mark it", async () => {

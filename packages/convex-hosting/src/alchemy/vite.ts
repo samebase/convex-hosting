@@ -2,9 +2,14 @@ import { fork } from "node:child_process";
 import { createHash } from "node:crypto";
 import { hashDirectory } from "alchemy/Command/Memo";
 import * as Effect from "effect/Effect";
-import type { PublishOptions } from "../publish.js";
+import type { UploadOptions } from "../cli/upload.js";
 
-export type ViteOptions = Pick<PublishOptions, "component" | "htmlHandling" | "notFoundHandling">;
+export interface ViteOptions {
+  /** Component mount name, as in app.use(hosting). Defaults to hosting. */
+  component?: string;
+  htmlHandling?: UploadOptions["html_handling"];
+  notFoundHandling?: UploadOptions["not_found_handling"];
+}
 
 /** Vite exposes these variables in the client. The selected deployment always wins. */
 function clientEnv(url: string) {

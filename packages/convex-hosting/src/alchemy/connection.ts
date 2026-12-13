@@ -14,7 +14,7 @@ import * as Effect from "effect/Effect";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as Redacted from "effect/Redacted";
 import { z } from "zod";
-import type { HostingDeployment } from "../publish.js";
+import type { Publisher } from "../cli/upload.js";
 
 const mounts = z.array(
   z.object({
@@ -31,7 +31,7 @@ export function connect(
   key: Redacted.Redacted<string>,
   context: Context.Context<HttpClient.HttpClient>,
   signal: AbortSignal,
-): Omit<HostingDeployment, "push"> {
+): Pick<Publisher, "component"> & { siteUrl(): Promise<string> } {
   const execute = Effect.runPromiseWith(context);
   const credentials = fromDeployment({ url, token: key });
   const authorization = Redacted.make("Convex " + Redacted.value(key));

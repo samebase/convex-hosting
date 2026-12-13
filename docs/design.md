@@ -196,44 +196,23 @@ app. An app that wants to reload on a new version adds one query that returns th
 `assets.versionId` and reloads when its value changes. The README shows it. The component has no
 part in it.
 
-### Publishing from Node
-
-A deploy tool can build once for the chosen deployment and call `@samebase/convex-hosting/publish`
-with the finished directory. The tool owns the credentials and binds all three operations of
-`HostingDeployment` to that deployment.
-
-- `component(name)` looks up the mount. Only a confirmed absence returns `{ missing: reason }`. A
-  denied lookup or a network failure must throw before a push can replace a working site. On
-  success, `run(path, args)` calls an internal function and `query(body)` evaluates a read-only
-  inline query with `ctx` in the component. Both return decoded values. Reading storage URLs inline
-  lets an upload run against the installed component before the push updates its functions.
-- `push()` bundles the app from the same checkout and waits for the push to commit. Each call must
-  read the new `.convex-hosting/version.js` even though git ignores it. A first install writes two
-  different manifests with the same version id. The tool can cache the whole publish by its build
-  and code inputs, deployment and configuration. Caching a push by git files or version id can leave
-  the site on the first manifest. A rejected push stops the publish, even if its outcome is unknown.
-- `siteUrl()` returns the serving origin after the final push, including any domain override. The
-  publisher asks the serving code to mark its version as above. A failed mark delays cleanup.
-
-The Node entry and the CLI share the upload, version file and mark. The Node entry starts no process
-and reads no deployment credentials. Run one publish at a time per checkout and per deployment,
-since the version file belongs to one checkout and the storage belongs to one deployment.
-
 ### Alchemy and Vite
 
 The optional `@samebase/convex-hosting/alchemy` entry attaches a publisher to `Convex.Functions`
 with `ConvexHosting.withVite()`. The component still belongs to the app. The stack registers only
 the usual Convex providers. Alchemy owns the project, deployment, environment variables and code
 pushes. The publisher supplies the files imported by the app's `convex/http.ts`. This path currently
-requires a conventional Convex project.
+requires a conventional Convex project. Run one publish at a time per checkout and per deployment.
+The version file belongs to one checkout and the storage belongs to one deployment.
 
 `Convex.Functions` watches app sources, the lockfile, managed variables and target. Hosting adds
 public Vite variables, the mount, routing options and the contents of `.env`, `.env.local`,
 `.env.production` and `.env.production.local`, even when Git ignores them. A change to any value in
-these files can trigger a rebuild. Set `rootDir` and `memo` on Functions. Ignore the Vite output
-directory in Git. The uploader writes its own ignore file inside `.convex-hosting/`. Keep generated
-files out of explicit includes, especially the per-version mark token. For a custom Vite mode or
-envDir, include its inputs explicitly or use `memo: false`.
+these files can trigger a rebuild. Set `rootDir` and `memo` on Functions. In the project root's
+`.gitignore`, exclude the Vite output directory and `/.convex-hosting/`. Alchemy's file hash can
+include the manifest when only the nested `.gitignore` excludes it. Keep generated files out of
+explicit includes, especially the per-version mark token. For a custom Vite mode or envDir, include
+its inputs explicitly or use `memo: false`.
 
 When inputs change, the provider checks the target URL against Convex. It builds in a child process
 with the app's Vite, passing public `VITE_*` variables and setting `VITE_CONVEX_URL` for this
@@ -254,16 +233,13 @@ mount at the requested path permits the installation push. Removed components re
 when its response is lost.
 
 Alchemy revokes the hosting key after publishing or on failure. It expires after two hours and
-cannot change variables or push code. A self-hosted backend uses its admin key. For variables that
-need generating once, use `Convex.withInitialEnv` on Functions. It runs only when a push is planned.
-Keep writers to a deployment serialized.
+cannot change variables or push code. A self-hosted backend uses its admin key.
 
 On a fresh deployment the publisher prepares an empty manifest for the installation push. After that
 push commits, the publisher uploads the files and Alchemy bundles the populated manifest. On an
 update, upload happens before the only push. Only a confirmed final push triggers the request to
 mark that version live. A failed push can leave an unserved version in storage and its manifest on
-disk until a later deploy. If the install succeeded, retrying uses the installed component and
-leaves the initialized variables intact.
+disk until a later deploy. If the install succeeded, retrying uses the installed component.
 
 Until releases include the new operations, use the workspace previews of
 [Alchemy #4244](https://github.com/alchemy-run/alchemy/pull/4244) and
@@ -619,7 +595,6 @@ or ChessMerge goes; the list is checked at every release. At 0.8.0 and 0.5.0 tha
 | hosting `convex.config`                                      | `convex/convex.config.ts` of every app                                                                                                             | Convex's component definition, for `app.use`                                                                                                                                                                                                                    |
 | hosting `_generated/component.js` (types)                    | The generated `api.d.ts` of every app                                                                                                              | Convex's codegen imports it for the component's API type                                                                                                                                                                                                        |
 | hosting `alchemy`                                            | Score Four                                                                                                                                         | Publish a Vite app and its functions as one Alchemy resource, leaving the deployment with its current owner                                                                                                                                                     |
-| hosting `publish` (Node)                                     | README deploy tool example, Score Four preview trial                                                                                               | A caller that owns the build and code push can use the same upload, install order and cleanup as the CLI                                                                                                                                                        |
 | CLI `deploy --build --dist [--dev \| --preview-name]`        | App scripts and CI                                                                                                                                 | The upload must run between the build and the push, with the deployment chosen by the same flags as Convex's CLI                                                                                                                                                |
 | CLI `--html-handling`, `--not-found-handling`                | SPA example (`single-page-application`); ChessMerge, server-rendered (`drop-trailing-slash`); Mail, files only (`none`, `single-page-application`) | Cloudflare's own asset settings, stored with the version                                                                                                                                                                                                        |
 | CLI `--component`                                            | None today                                                                                                                                         | Convex's own `app.use(hosting, { name })` option; the CLI must match it; Bristol's production used it while hosting 0.3 and 0.4 ran under two names                                                                                                             |

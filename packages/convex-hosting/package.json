@@ -42,10 +42,6 @@
     "./_generated/component.js": {
       "types": "./dist/component/_generated/component.d.ts"
     },
-    "./publish": {
-      "types": "./dist/publish.d.ts",
-      "default": "./dist/publish.js"
-    },
     "./alchemy": {
       "types": "./dist/alchemy/index.d.ts",
       "default": "./dist/alchemy/index.js"

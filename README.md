@@ -137,8 +137,8 @@ function* publishApp(deployment: Convex.Deployment) {
 ```
 
 The build receives `VITE_CONVEX_URL` for the selected deployment. Vite supplies the client output
-directory. Keep it and `.convex-hosting/` out of the watched files. A fresh install pushes once to
-install the component, then again with the uploaded files. Updates push once.
+directory. Exclude it and `/.convex-hosting/` in the project root's `.gitignore`. A fresh install
+pushes once to install the component, then again with the uploaded files. Updates push once.
 
 This optional integration needs the app's Vite and the preview builds of
 [Alchemy #4244](https://github.com/alchemy-run/alchemy/pull/4244) and
@@ -147,31 +147,6 @@ matching registry versions lack the required operations. The CLI and serving com
 those packages. See
 [the Alchemy integration](https://github.com/samebase/convex-hosting/blob/main/docs/design.md#alchemy-and-vite)
 for credentials, change detection, and deployment order.
-
-## Publishing from a deploy tool
-
-A Node tool that already builds the site and pushes Convex functions can publish the built directory
-directly. For example, a Vite integration can pass the client output directory after building for
-the selected deployment.
-
-```ts
-import { publish, type HostingDeployment } from "@samebase/convex-hosting/publish";
-
-function publishSite(deployment: HostingDeployment, directory: string) {
-  return publish({
-    deployment,
-    directory,
-    htmlHandling: "none",
-    notFoundHandling: "single-page-application",
-  });
-}
-```
-
-The tool supplies a
-[deployment adapter](https://github.com/samebase/convex-hosting/blob/main/docs/design.md#publishing-from-node)
-with access to the mounted component, the code push, and the site URL. Each push must bundle the
-current `.convex-hosting/version.js`. The first install needs two pushes and one frontend build.
-`publish` returns `{ url, versionId }`. Apps using the CLI can keep their existing deploy command.
 
 ## Examples
 

@@ -10,7 +10,7 @@ import * as HttpClient from "effect/http/HttpClient";
 import * as Redacted from "effect/Redacted";
 import { afterEach, expect, onTestFinished, test, vi } from "vite-plus/test";
 import { connect } from "./connection.js";
-import { viteAssets } from "./index.js";
+import { viteAssets } from "./assets.js";
 import * as builder from "./vite.js";
 
 const url = "https://demo.convex.cloud";
