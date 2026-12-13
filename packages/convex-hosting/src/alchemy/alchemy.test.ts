@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as Effect from "effect/Effect";
+import * as Redacted from "effect/Redacted";
 import { afterEach, expect, onTestFinished, test, vi } from "vite-plus/test";
 import { connect } from "./connection.js";
 import { fingerprint, type ViteProps } from "./vite.js";
@@ -70,7 +71,7 @@ test("the hash follows public build variables and ignores unrelated credentials"
 });
 
 test("only a successful list can report a missing mount", async () => {
-  const connection = connect(url, "private");
+  const connection = connect(url, Redacted.make("private"));
   const requests = vi
     .fn()
     .mockResolvedValueOnce(new Response("private", { status: 403 }))
@@ -78,9 +79,7 @@ test("only a successful list can report a missing mount", async () => {
     .mockResolvedValueOnce(Response.json({ status: "success", value: [{ id: "1" }] }))
     .mockResolvedValueOnce(Response.json({ status: "success", value: [] }));
   vi.stubGlobal("fetch", requests);
-  await expect(connection.component("hosting")).rejects.toThrow(
-    "Listing Convex components failed with HTTP 403",
-  );
+  await expect(connection.component("hosting")).rejects.toThrow("Listing Convex components failed");
   await expect(connection.component("hosting")).rejects.toThrow(
     "did not return a successful Convex result",
   );
@@ -90,35 +89,90 @@ test("only a successful list can report a missing mount", async () => {
   });
 });
 
-test("functions use a component path, inline queries its id and the site URL the root", async () => {
-  const calls: { endpoint: string; payload: Record<string, unknown> }[] = [];
-  const values = [
-    [
-      { id: "1", path: "other" },
-      { id: "2", path: "files" },
-    ],
-    [],
-    {},
-    "https://custom.example",
+test("a failed component write is neither retried nor reported with private response data", async () => {
+  const requests = vi
+    .fn()
+    .mockResolvedValueOnce(
+      Response.json({ status: "success", value: [{ id: "1", path: "hosting" }] }),
+    )
+    .mockResolvedValueOnce(
+      Response.json({ code: "InternalServerError", message: "secret document" }, { status: 500 }),
+    );
+  vi.stubGlobal("fetch", requests);
+  const mount = await connect(url, Redacted.make("private")).component("hosting");
+  if ("missing" in mount) throw new Error(mount.missing);
+  await expect(mount.run("lib:recordFiles", {})).rejects.toThrow(
+    /^lib:recordFiles failed \([A-Za-z]+\)$/,
+  );
+  expect(requests).toHaveBeenCalledTimes(2);
+});
+
+test("a function uses the mount path, an inline query its id and the site its canonical URL", async () => {
+  const calls: {
+    endpoint: string;
+    method: string;
+    authorization: string | null;
+    payload?: unknown;
+  }[] = [];
+  const results = [
+    {
+      status: "success",
+      value: [
+        { id: "1", path: "other" },
+        { id: "2", path: "files" },
+      ],
+    },
+    { status: "success", value: [] },
+    { status: "success", value: {} },
+    { convexCloudUrl: url, convexSiteUrl: "https://custom.example" },
   ];
-  vi.stubGlobal("fetch", async (endpoint: string, init: RequestInit) => {
+  vi.stubGlobal("fetch", async (endpoint: URL, init: RequestInit) => {
     expect(init.redirect).toBe("error");
-    expect(new Headers(init.headers).get("authorization")).toBe("Convex private");
-    if (typeof init.body !== "string") throw new Error("Expected a JSON request.");
-    calls.push({ endpoint, payload: JSON.parse(init.body) });
-    return Response.json({ status: "success", value: values.shift() });
+    calls.push({
+      endpoint: String(endpoint),
+      method: init.method!,
+      authorization: new Headers(init.headers).get("authorization"),
+      payload: init.body ? await new Response(init.body).json() : undefined,
+    });
+    return Response.json(results.shift());
   });
-  const connection = connect(url, "private");
+  const connection = connect(url, Redacted.make("private"));
   const mount = await connection.component("files");
   if ("missing" in mount) throw new Error(mount.missing);
-  await mount.run("lib:knownFiles", { hashes: [] });
+  await mount.run("lib:knownFiles", { sha256s: [] });
   await mount.query("return {};");
   expect(await connection.siteUrl()).toBe("https://custom.example");
-  expect(calls[0].payload).toMatchObject({ path: "_system/frontend/components:list", args: [{}] });
-  expect(calls[1]).toMatchObject({
-    endpoint: url + "/api/function",
-    payload: { componentPath: "files", path: "lib:knownFiles", args: { hashes: [] } },
-  });
-  expect(calls[2].payload).toMatchObject({ componentId: "2" });
-  expect(calls[3].payload).not.toHaveProperty("componentId");
+  const format = "convex_encoded_json";
+  expect(calls).toEqual([
+    {
+      endpoint: url + "/api/query",
+      method: "POST",
+      authorization: "Convex private",
+      payload: { path: "_system/frontend/components:list", args: [{}], format },
+    },
+    {
+      endpoint: url + "/api/function",
+      method: "POST",
+      authorization: "Convex private",
+      payload: { componentPath: "files", path: "lib:knownFiles", args: { sha256s: [] }, format },
+    },
+    {
+      endpoint: url + "/api/run_test_function",
+      method: "POST",
+      authorization: null,
+      payload: {
+        adminKey: "private",
+        componentId: "2",
+        args: {},
+        format,
+        bundle: { path: "testQuery.js", source: expect.stringContaining("return {};") },
+      },
+    },
+    {
+      endpoint: url + "/api/v1/get_canonical_urls",
+      method: "GET",
+      authorization: "Convex private",
+      payload: undefined,
+    },
+  ]);
 });

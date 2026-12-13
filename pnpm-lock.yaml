@@ -174,8 +174,8 @@ catalogs:
       specifier: 0.1.0
       version: 0.1.0
     '@distilled.cloud/convex':
-      specifier: 1.0.0-rc.23
-      version: 1.0.0-rc.23
+      specifier: https://pkg.distilled.cloud/@distilled.cloud/convex/-/9e0d136a7b2431bfd8b2cbdabca3fefeefe22b7e16fe129fd0c67bbe4d0f58cc.tgz
+      version: https://pkg.distilled.cloud/@distilled.cloud/convex/-/9e0d136a7b2431bfd8b2cbdabca3fefeefe22b7e16fe129fd0c67bbe4d0f58cc.tgz
     '@edge-runtime/vm':
       specifier: 5.0.0
       version: 5.0.0
@@ -244,6 +244,7 @@ catalogs:
       version: 4.6.6
 
 overrides:
+  '@distilled.cloud/convex>@distilled.cloud/core': 1.0.0-rc.23
   ws: 8.23.1
   vite: npm:@voidzero-dev/vite-plus-core@1.1.0
   vitest: 5.0.4
@@ -497,7 +498,7 @@ importers:
         version: 2.0.0-beta.88(alchemy@2.0.0-beta.88(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@types/node@24.19.2)(@types/react@19.3.0)(effect@4.2.0)(esbuild@0.28.1)(jiti@2.7.0)(typescript@7.0.2)(ws@8.23.1))(convex@1.49.0(react@19.3.0))(effect@4.2.0)
       '@distilled.cloud/convex':
         specifier: 'catalog:'
-        version: 1.0.0-rc.23(effect@4.2.0)
+        version: https://pkg.distilled.cloud/@distilled.cloud/convex/-/9e0d136a7b2431bfd8b2cbdabca3fefeefe22b7e16fe129fd0c67bbe4d0f58cc.tgz(effect@4.2.0)
       '@effect/platform-node':
         specifier: 'catalog:'
         version: 4.2.0(effect@4.2.0)(redis@6.4.0)
@@ -772,6 +773,12 @@ packages:
     resolution: {integrity: sha512-fCbGCiHw32fWDZn0bEpAR0sBnH2YiBsdpwJLZ7Nhrv/UaK6yd00mFocNydy3vqCg6vHhrK+E/E2NW6tuZSzBdg==}
     peerDependencies:
       effect: ~4.1.7
+
+  '@distilled.cloud/convex@https://pkg.distilled.cloud/@distilled.cloud/convex/-/9e0d136a7b2431bfd8b2cbdabca3fefeefe22b7e16fe129fd0c67bbe4d0f58cc.tgz':
+    resolution: {integrity: sha512-Ov6FrjALJrQtgN7fNJ23UPsQ09C7JVvVj+F9DhGml9J2fup5qzhueUAulJmzD0eveTc4Dz5wntbZjEmqQ3wbvw==, tarball: https://pkg.distilled.cloud/@distilled.cloud/convex/-/9e0d136a7b2431bfd8b2cbdabca3fefeefe22b7e16fe129fd0c67bbe4d0f58cc.tgz}
+    version: 1.0.0-rc.23
+    peerDependencies:
+      effect: ~4.2.0
 
   '@distilled.cloud/core@1.0.0-rc.23':
     resolution: {integrity: sha512-l5ZY88rb4gU8DT2gyg/yXBz6QTgfK8LzogavFLpe4b04dJ8eZXKRpBPGMtytAa15TltT3wRfEZJQn5Qd1ieNQw==}
@@ -3909,6 +3916,11 @@ snapshots:
       '@jridgewell/trace-mapping': 0.3.9
 
   '@distilled.cloud/convex@1.0.0-rc.23(effect@4.2.0)':
+    dependencies:
+      '@distilled.cloud/core': 1.0.0-rc.23(effect@4.2.0)
+      effect: 4.2.0
+
+  '@distilled.cloud/convex@https://pkg.distilled.cloud/@distilled.cloud/convex/-/9e0d136a7b2431bfd8b2cbdabca3fefeefe22b7e16fe129fd0c67bbe4d0f58cc.tgz(effect@4.2.0)':
     dependencies:
       '@distilled.cloud/core': 1.0.0-rc.23(effect@4.2.0)
       effect: 4.2.0

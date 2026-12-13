@@ -139,7 +139,12 @@ The deployment supplies `deploymentName` and `url`. For a deployment from
 `deployment: { deploymentName: deployment.name, url: deployment.url }` and leave its `source` unset.
 The site owns the push. Use one publisher per deployment.
 
-This optional entry needs the app's Vite and the Alchemy peers in the package manifest.
+This optional entry needs the app's Vite and the Alchemy peers in the package manifest. Until
+[Distilled #2803](https://github.com/alchemy-run/distilled/pull/2803) ships, install the
+[preview of `@distilled.cloud/convex`](https://pkg.distilled.cloud/@distilled.cloud/convex/pr:2803:0505e57)
+for this adapter. The registry package and the preview both report `1.0.0-rc.23`, but only the
+preview has `runFunction` and `runTestFunction`. The CLI and serving code do not need this peer.
+
 `Hosting.providers()` reads `CONVEX_ACCESS_TOKEN` when publishing. The build receives
 `VITE_CONVEX_URL` for the target deployment. Vite supplies the client output directory. See
 [the Alchemy integration](https://github.com/samebase/convex-hosting/blob/main/docs/design.md#alchemy-and-vite)

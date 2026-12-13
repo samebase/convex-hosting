@@ -238,21 +238,30 @@ serves the client output. SSR still needs the app's server entry and a compatibl
 
 Pass a lazy Effect returning a redacted management token as `Hosting.providers({ accessToken })` to
 reuse an existing credential source. A temporary hosting key lists the components, runs the mounted
-functions and reads storage URLs through inline queries. These use the same Convex endpoints as the
-CLI. With `initialEnv` the key also reads and sets environment variables. That optional callback
-receives the names present on the deployment and returns missing variables, for example a new auth
-key pair. It runs once before publishing, and cannot replace a name found in the read. As with
-deploys, serialize other writers to those variables.
+functions and reads storage URLs through inline queries. Distilled sends the key in an explicit
+authorization header for component discovery and calls. The standalone query takes it in the body
+and uses a component ID, while a function call takes a mount path. The site reads its canonical
+address with `getCanonicalUrls`, including custom domains. A failed lookup stops deployment. An
+empty list is a successful lookup. Only a successful list without the requested mount permits the
+installation push. The adapter disables automatic retries because a mutation may already have
+committed when its response is lost.
+
+With `initialEnv` the key also reads and sets environment variables. That optional callback receives
+the names present on the deployment and returns missing variables, for example a new auth key pair.
+It runs once before publishing, and cannot replace a name found in the read. As with deploys,
+serialize other writers to those variables.
 
 For each push the site calls the public `FunctionsProvider` from `@alchemy.run/convex/Functions`. It
 uses that provider's own temporary push key and supplies no managed variables. The hosting key is
 revoked on success or failure and expires after two hours. The site outputs its URL, version id and
 input hash. No keys or generated manifest enter its state.
 
-The Alchemy 2.0.0-beta.88 release uses the Convex CLI for the code push. The Score Four trial used
-the preview of [Alchemy #4244](https://github.com/alchemy-run/alchemy/pull/4244) at `320b496` with
-its matching Distilled Convex build for a CLI-free push. Both expose the same provider interface for
-a conventional Convex folder.
+The adapter currently requires the
+[Distilled #2803](https://github.com/alchemy-run/distilled/pull/2803) preview. The Alchemy
+2.0.0-beta.88 release uses the Convex CLI for the code push. The earlier Score Four trial used the
+preview of [Alchemy #4244](https://github.com/alchemy-run/alchemy/pull/4244) at `320b496` with its
+matching Distilled Convex build for a CLI-free push. Both expose the same provider interface for a
+conventional Convex folder.
 
 ## Serve
 

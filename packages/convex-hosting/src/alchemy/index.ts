@@ -18,7 +18,7 @@ import * as Config from "effect/Config";
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
-import * as Redacted from "effect/Redacted";
+import type * as Redacted from "effect/Redacted";
 import { publish } from "../publish.js";
 import { connect } from "./connection.js";
 import { build, fingerprint, type ViteProps } from "./vite.js";
@@ -117,7 +117,7 @@ export const providers = (options: ProviderOptions = {}) =>
                     Effect.provide(fromDeployment({ url, token: deployKey })),
                   );
                 }
-                const connection = connect(url, Redacted.value(deployKey));
+                const connection = connect(url, deployKey);
                 const context = yield* Effect.context<never>();
                 // A site has one diff. The install and serving pushes have different manifests
                 // even though both are made from the same checkout and version id.
