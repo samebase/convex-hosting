@@ -114,6 +114,31 @@ all. A single-page app adds `--not-found-handling single-page-application`. The
 [hello-world-assets-only](https://github.com/samebase/convex-hosting/tree/main/examples/hello-world-assets-only)
 examples are such sites.
 
+## Publishing from a deploy tool
+
+A Node tool that already builds the site and pushes Convex functions can publish the built directory
+directly. For example, a Vite integration can pass the client output directory after building for
+the selected deployment.
+
+```ts
+import { publish, type HostingDeployment } from "@samebase/convex-hosting/publish";
+
+function publishSite(deployment: HostingDeployment, directory: string) {
+  return publish({
+    deployment,
+    directory,
+    htmlHandling: "none",
+    notFoundHandling: "single-page-application",
+  });
+}
+```
+
+The tool supplies a
+[deployment adapter](https://github.com/samebase/convex-hosting/blob/main/docs/design.md#publishing-from-node)
+with access to the mounted component, the code push, and the site URL. Each push must bundle the
+current `.convex-hosting/version.js`. The first install needs two pushes and one frontend build.
+`publish` returns `{ url, versionId }`. Apps using the CLI can keep their existing deploy command.
+
 ## Examples
 
 - [hello-world-assets-only](https://github.com/samebase/convex-hosting/tree/main/examples/hello-world-assets-only):

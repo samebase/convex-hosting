@@ -3,14 +3,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { parseEnv } from "node:util";
-import {
-  getFunctionName,
-  type FunctionArgs,
-  type FunctionReference,
-  type FunctionReturnType,
-  type FunctionType,
-} from "convex/server";
 import { z } from "zod";
+import type { Publisher } from "./upload.js";
 
 /** The processes and network calls of the CLI. Tests pass fakes. */
 export interface Cli {
@@ -108,7 +102,7 @@ export function deploymentSelector(cli: Cli, destination: Destination): string[]
 }
 
 /** The component instance and the deployment that every call of one command reaches. */
-export type Target = { component: string; flags: string[] };
+type Target = { component: string; flags: string[] };
 
 /**
  * Probes whether the deployment has the component instance: `undefined` when it has it, and the
@@ -118,7 +112,7 @@ export type Target = { component: string; flags: string[] };
  * component lookup for `--inline-query` prints `Component path "<name>" was not found.` The probe
  * is an inline query that reads nothing. Any other failure is an error.
  */
-export async function probeComponent(cli: Cli, target: Target): Promise<string | undefined> {
+async function probeComponent(cli: Cli, target: Target): Promise<string | undefined> {
   const { exitCode, stdout, stderr } = await cli.convex([
     "run",
     "--component",
@@ -152,16 +146,11 @@ export async function siteUrl(cli: Cli, flags: string[]): Promise<string> {
 }
 
 /**
- * Evaluates `code` as an inline query in the component and validates its result. An inline query
+ * Evaluates `code` as an inline query in the component and reads its JSON result. An inline query
  * runs whatever release of this package the component's functions are, so the upload of a new
  * release reads with it before the push has installed the new functions.
  */
-export async function runComponentQuery<T>(
-  cli: Cli,
-  target: Target,
-  code: string,
-  result: z.ZodType<T>,
-): Promise<T> {
+async function runComponentQuery(cli: Cli, target: Target, code: string): Promise<unknown> {
   const { exitCode, stdout, stderr } = await cli.convex([
     "run",
     "--component",
@@ -175,22 +164,15 @@ export async function runComponentQuery<T>(
       stderr.trim() || stdout.trim() || `npx convex run --inline-query exited with ${exitCode}.`,
     );
   }
-  return result.parse(JSON.parse(stdout));
+  return JSON.parse(stdout);
 }
 
-/**
- * Runs a function of the component with `npx convex run` and validates its result. The Convex CLI
- * prints the result as JSON from another process, so `result` checks it at runtime; its type makes
- * the schema agree with the function's declared return. The CLI prints nothing for `null`.
- */
-export async function runComponent<Ref extends FunctionReference<FunctionType, "internal">>(
+async function runComponent(
   cli: Cli,
   target: Target,
-  ref: Ref,
-  args: FunctionArgs<Ref>,
-  result: z.ZodType<FunctionReturnType<Ref>>,
-): Promise<FunctionReturnType<Ref>> {
-  const functionName = getFunctionName(ref);
+  functionName: string,
+  args: Record<string, unknown>,
+): Promise<unknown> {
   const { exitCode, stdout, stderr } = await cli.convex([
     "run",
     "--component",
@@ -204,5 +186,23 @@ export async function runComponent<Ref extends FunctionReference<FunctionType, "
       stderr.trim() || stdout.trim() || `npx convex run ${functionName} exited with ${exitCode}.`,
     );
   }
-  return result.parse(stdout.trim() === "" ? null : JSON.parse(stdout));
+  return stdout.trim() === "" ? null : JSON.parse(stdout);
+}
+
+/** All lookups use the same deployment selector, including the lookup after the first push. */
+export function cliPublisher(cli: Cli, flags: string[]): Publisher {
+  return {
+    cwd: cli.cwd,
+    log: cli.log,
+    fetch: cli.fetch,
+    async component(component) {
+      const target = { component, flags };
+      const missing = await probeComponent(cli, target);
+      if (missing !== undefined) return { missing };
+      return {
+        run: (name, args) => runComponent(cli, target, name, args),
+        query: (body) => runComponentQuery(cli, target, body),
+      };
+    },
+  };
 }

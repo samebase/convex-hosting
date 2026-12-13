@@ -5,9 +5,9 @@ import { fileURLToPath } from "node:url";
 import { expect, test } from "vite-plus/test";
 
 // The component's functions and `routeAll` run in Convex's default runtime: Convex bundles the
-// component, and the app's `convex/http.ts` with `routeAll`, without Node modules. Only the CLI
-// may import `node:` modules, and in src/workers-sdk/packages/workers-shared only utils/helpers.ts and
-// utils/configuration/constructConfiguration.ts do.
+// component, and the app's `convex/http.ts` with `routeAll`, without Node modules. Only the CLI and
+// the Node publisher may import `node:` modules. In src/workers-sdk/packages/workers-shared only
+// utils/helpers.ts and utils/configuration/constructConfiguration.ts do.
 const SRC = join(dirname(fileURLToPath(import.meta.url)), "..");
 const ENTRIES = [
   "component/convex.config.ts",

@@ -41,6 +41,10 @@
     },
     "./_generated/component.js": {
       "types": "./dist/component/_generated/component.d.ts"
+    },
+    "./publish": {
+      "types": "./dist/publish.d.ts",
+      "default": "./dist/publish.js"
     }
   },
   "scripts": {

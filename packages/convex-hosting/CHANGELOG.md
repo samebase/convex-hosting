@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Deploy tools can publish a built directory through `@samebase/convex-hosting/publish` with their
+  own Convex connection and code push. Existing CLI commands and component installations keep
+  working.
+
 ## 0.15.0
 
 - A request reads no database. The deploy writes the version's assets into
