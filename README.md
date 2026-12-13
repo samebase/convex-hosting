@@ -123,15 +123,15 @@ functions together. Keep the usual component mount and `routeAll` in the app.
 import * as Hosting from "@samebase/convex-hosting/alchemy";
 
 // Merge Hosting.providers() into the stack's providers.
-// In the stack, after declaring the Convex deployment
-const site =
-  yield *
-  Hosting.Vite("Site", {
+// Use this generator inside the stack after declaring the Convex deployment.
+function* publishSite(deployment: Hosting.ViteProps["deployment"]) {
+  const site = yield* Hosting.Vite("Site", {
     deployment,
     htmlHandling: "none",
     notFoundHandling: "single-page-application",
   });
-return { url: site.url };
+  return { url: site.url };
+}
 ```
 
 The deployment supplies `deploymentName` and `url`. For a deployment from
@@ -145,8 +145,9 @@ This optional entry needs the app's Vite and the Alchemy peers in the package ma
 for this adapter. The registry package and the preview both report `1.0.0-rc.23`, but only the
 preview has `runFunction` and `runTestFunction`. The CLI and serving code do not need this peer.
 
-`Hosting.providers()` reads `CONVEX_ACCESS_TOKEN` when publishing. The build receives
-`VITE_CONVEX_URL` for the target deployment. Vite supplies the client output directory. See
+Hosting uses the stack's Convex credentials or reads `CONVEX_ACCESS_TOKEN` when publishing. The
+build receives `VITE_CONVEX_URL` for the target deployment. Vite supplies the client output
+directory. See
 [the Alchemy integration](https://github.com/samebase/convex-hosting/blob/main/docs/design.md#alchemy-and-vite)
 for credentials, change detection, and the provider versions tested.
 

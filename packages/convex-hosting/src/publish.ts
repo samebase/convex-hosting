@@ -31,6 +31,8 @@ export interface PublishOptions {
   htmlHandling?: UploadOptions["html_handling"];
   notFoundHandling?: UploadOptions["not_found_handling"];
   deployment: HostingDeployment;
+  /** Cancel uploads and the HTTP request that marks the served version. */
+  signal?: AbortSignal;
   /** Progress and cleanup warnings. Defaults to standard error. */
   log?: (message: string) => void;
 }
@@ -42,11 +44,13 @@ export interface PublishOptions {
  */
 export async function publish(options: PublishOptions) {
   if (!options.directory) throw new Error("A built assets directory is required.");
-  const { deployment } = options;
+  const { deployment, signal } = options;
+  signal?.throwIfAborted();
   const publisher = {
     cwd: resolve(options.cwd ?? "."),
     log: options.log ?? ((message: string) => console.error(message)),
-    fetch: globalThis.fetch,
+    fetch: (input: RequestInfo | URL, init?: RequestInit) =>
+      globalThis.fetch(input, { ...init, signal: signal ?? init?.signal }),
     component: (name: string) => deployment.component(name),
   };
   const versionId = randomUUID();
@@ -63,7 +67,11 @@ export async function publish(options: PublishOptions) {
         .parse(options.notFoundHandling ?? "none"),
     },
     versionId,
-    () => deployment.push(),
+    () => {
+      signal?.throwIfAborted();
+      return deployment.push();
+    },
   );
+  signal?.throwIfAborted();
   return finish(publisher, versionId, () => deployment.siteUrl());
 }

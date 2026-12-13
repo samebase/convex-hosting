@@ -36,10 +36,23 @@ export const fingerprint = Effect.fn(function* (props: ViteProps) {
             ...memo,
           },
         });
+  // Vite reads these files even when they are ignored by Git.
+  const envFiles =
+    memo === false
+      ? undefined
+      : yield* hashDirectory({
+          cwd: rootDir,
+          memo: {
+            include: [".env", ".env.local", ".env.production", ".env.production.local"],
+            exclude: [],
+            lockfile: false,
+          },
+        });
   return createHash("sha256")
     .update(
       JSON.stringify([
         files,
+        envFiles,
         deployment.deploymentName,
         clientEnv(deployment.url),
         rootDir,

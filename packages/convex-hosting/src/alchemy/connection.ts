@@ -8,20 +8,31 @@ import {
 } from "@distilled.cloud/convex/functions";
 import * as Retry from "@distilled.cloud/convex/Retry";
 import { runTestFunction } from "@distilled.cloud/convex/unstable/functions";
+import type * as Context from "effect/Context";
+import type * as HttpClient from "effect/http/HttpClient";
 import * as Effect from "effect/Effect";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as Redacted from "effect/Redacted";
 import { z } from "zod";
 import type { HostingDeployment } from "../publish.js";
 
-const mounts = z.array(z.object({ id: z.string(), path: z.string() }));
+const mounts = z.array(
+  z.object({
+    id: z.string(),
+    path: z.string(),
+    state: z.enum(["active", "unmounted"]).default("active"),
+  }),
+);
 const format = "convex_encoded_json";
 
 /** Bind the publisher to a single deployment. The management token must never reach a function. */
 export function connect(
   url: string,
   key: Redacted.Redacted<string>,
+  context: Context.Context<HttpClient.HttpClient>,
+  signal: AbortSignal,
 ): Omit<HostingDeployment, "push"> {
+  const execute = Effect.runPromiseWith(context);
   const credentials = fromDeployment({ url, token: key });
   const authorization = Redacted.make("Convex " + Redacted.value(key));
 
@@ -30,14 +41,14 @@ export function connect(
     operation: string,
     request: Effect.Effect<A, E, ConvexOpContext>,
   ) {
-    return Effect.runPromise(
+    return execute(
       request.pipe(
         Retry.none,
         Effect.provide(credentials),
-        Effect.provide(FetchHttpClient.layer),
         Effect.provideService(FetchHttpClient.RequestInit, { redirect: "error" }),
         Effect.mapError((error) => new Error(operation + " failed (" + error._tag + ")")),
       ),
+      { signal },
     );
   }
 
@@ -47,6 +58,11 @@ export function connect(
   ) {
     const result = await run(operation, request);
     if (result?.status !== "success") {
+      // Preserve the uploader's upgrade guidance without forwarding a private diagnostic.
+      const missing = "Could not find function for 'lib:createVersion'";
+      if (operation === "lib:createVersion" && result?.errorMessage?.includes(missing)) {
+        throw new Error(missing);
+      }
       throw new Error(operation + " did not return a successful Convex result");
     }
     return result.value;
@@ -63,7 +79,7 @@ export function connect(
           format,
         }),
       );
-      const mount = mounts.parse(rows).find((row) => row.path === name);
+      const mount = mounts.parse(rows).find((row) => row.path === name && row.state === "active");
       if (!mount) return { missing: 'No component mounted at "' + name + '".' };
       return {
         run: (path, args) =>

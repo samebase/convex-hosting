@@ -226,25 +226,33 @@ The app's existing provider keeps the project, deployments, and their deletion p
 the site resource forgets the publish. Destroying the deployment removes its storage.
 
 The site hashes the app sources and lockfile with Alchemy's file rules, the deployment, public Vite
-variables, mount and routing options. The default inputs leave out `dist/` and the generated
+variables, mount and routing options. The hash also includes the app's `.env`, `.env.local`,
+`.env.production` and `.env.production.local` files even when ignored by Git. A change to any value
+in these files can trigger a rebuild. The default inputs leave out `dist/` and the generated
 `.convex-hosting/`. Set `rootDir` for an app in a subdirectory. Use `memo.include` for build inputs
 outside the app, or `memo: false` for inputs that cannot be tracked. Keep generated files out of
-explicit includes. A matching hash skips the build and both deployment APIs.
+explicit includes. Ignore custom output directories in Git. For a different Vite mode or envDir,
+include its inputs explicitly or use `memo: false`. A matching hash skips the build and both
+deployment APIs.
 
 When inputs change, the provider checks the target URL against Convex. It builds in a child process
 with the app's Vite, passing public `VITE_*` variables and setting `VITE_CONVEX_URL` for this
-target. The app's Vite config and plugins must work under Node, including any prerendering. The site
-serves the client output. SSR still needs the app's server entry and a compatible adapter.
+target. The child inherits PATH, HOME, USERPROFILE, SYSTEMROOT, TEMP, TMP, TMPDIR, CI and LANG. It
+does not inherit other environment variables, including NODE_OPTIONS, custom proxy settings and
+variables with a custom Vite prefix. The app's Vite config and plugins must work under Node,
+including any prerendering. The site serves the client output. SSR still needs the app's server
+entry and a compatible adapter.
 
 Pass a lazy Effect returning a redacted management token as `Hosting.providers({ accessToken })` to
-reuse an existing credential source. A temporary hosting key lists the components, runs the mounted
-functions and reads storage URLs through inline queries. Distilled sends the key in an explicit
-authorization header for component discovery and calls. The standalone query takes it in the body
-and uses a component ID, while a function call takes a mount path. The site reads its canonical
-address with `getCanonicalUrls`, including custom domains. A failed lookup stops deployment. An
-empty list is a successful lookup. Only a successful list without the requested mount permits the
-installation push. The adapter disables automatic retries because a mutation may already have
-committed when its response is lost.
+override the stack's Convex credentials. Without either, Hosting reads `CONVEX_ACCESS_TOKEN`. A
+temporary hosting key lists the components, runs the mounted functions and reads storage URLs
+through inline queries. Distilled sends the key in an explicit authorization header for component
+discovery and calls. The standalone query takes it in the body and uses a component ID, while a
+function call takes a mount path. The site reads its canonical address with `getCanonicalUrls`,
+including custom domains. A failed lookup stops deployment. An empty list is a successful lookup.
+Only a successful list without an active mount at the requested path permits the installation push.
+Removed components remain in the list as `unmounted`. The adapter disables automatic retries because
+a mutation may already have committed when its response is lost.
 
 With `initialEnv` the key also reads and sets environment variables. That optional callback receives
 the names present on the deployment and returns missing variables, for example a new auth key pair.
