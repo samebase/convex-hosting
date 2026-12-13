@@ -4,15 +4,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fromToken } from "@distilled.cloud/convex/Credentials";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { AlchemyContext } from "alchemy/AlchemyContext";
-import { Stack } from "alchemy/Stack";
 import * as Effect from "effect/Effect";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpClient from "effect/http/HttpClient";
 import * as Redacted from "effect/Redacted";
 import { afterEach, expect, onTestFinished, test, vi } from "vite-plus/test";
 import { connect } from "./connection.js";
-import { Vite, providers, type ProviderOptions } from "./index.js";
+import { viteAssets } from "./index.js";
 import * as builder from "./vite.js";
 
 const url = "https://demo.convex.cloud";
@@ -36,43 +34,20 @@ function app() {
   for (const name of ["public", "convex", "dist", ".convex-hosting"])
     mkdirSync(join(rootDir, name));
   const write = (path: string, data: string) => writeFileSync(join(rootDir, path), data);
-  const hash = (props: Partial<builder.ViteProps> = {}) =>
+  const hash = (options: builder.ViteOptions = {}, target = url) =>
     Effect.runPromise(
-      builder
-        .fingerprint({ deployment, rootDir, ...props })
-        .pipe(Effect.provide(NodeServices.layer)),
+      builder.fingerprint(rootDir, target, options).pipe(Effect.provide(NodeServices.layer)),
     );
   return { hash, write, rootDir };
 }
 
-test("a clean checkout and the result of a publish plan the same site", async () => {
-  const { hash, write } = app();
-  write("convex/http.ts", "serve");
-  const initial = await hash();
-  write(".convex-hosting/.gitignore", "*\n");
-  write(".convex-hosting/version.js", "empty");
-  write("dist/index.html", "page");
-  expect(await hash()).toBe(initial);
-  write(".convex-hosting/version.js", "full");
-  expect(await hash()).toBe(initial);
-  write("public/favicon.svg", "changed");
-  const changed = await hash();
-  expect(changed).not.toBe(initial);
-  write("convex/http.ts", "new handler");
-  expect(await hash()).not.toBe(changed);
-});
-
-test("routing, mount, deployment and lockfile each invalidate a site", async () => {
-  const { hash, write } = app();
+test("routing, mount and deployment affect the Vite fingerprint", async () => {
+  const { hash } = app();
   const initial = await hash();
   expect(await hash({ component: "files" })).not.toBe(initial);
   expect(await hash({ htmlHandling: "none" })).not.toBe(initial);
   expect(await hash({ notFoundHandling: "single-page-application" })).not.toBe(initial);
-  expect(await hash({ deployment: { ...deployment, url: "https://other.convex.cloud" } })).not.toBe(
-    initial,
-  );
-  write("pnpm-lock.yaml", "new lock");
-  expect(await hash()).not.toBe(initial);
+  expect(await hash({}, "https://other.convex.cloud")).not.toBe(initial);
 });
 
 test("the hash follows public build variables and ignores unrelated credentials", async () => {
@@ -235,51 +210,26 @@ test("a function uses the mount path, an inline query its id and the site its ca
   ]);
 });
 
-function reconcile(rootDir: string, options: ProviderOptions = {}) {
-  const program = Effect.flatMap(Vite.Provider, (provider) =>
-    provider.reconcile({
-      id: "Site",
-      fqn: "Site",
-      instanceId: "test",
-      news: { deployment, rootDir },
-      olds: undefined,
-      output: undefined,
-      bindings: [],
-      session: { note: () => Effect.void },
-    }),
-  );
+function prepare(rootDir: string) {
   return Effect.runPromise(
-    program.pipe(
-      Effect.provide(providers(options)),
-      Effect.provideService(Stack, {
-        name: "Hosting",
-        stage: "test",
-        resources: {},
-        bindings: {},
-        actions: {},
-      }),
-      Effect.provideService(AlchemyContext, {
-        dotAlchemy: join(rootDir, ".alchemy"),
-        dev: false,
-        adopt: false,
-        updateStateStore: false,
-      }),
-      Effect.provide(fromToken(Redacted.make("stack"))),
-      Effect.provide(NodeServices.layer),
-    ),
+    viteAssets({})
+      .prepare({ deployment, rootDir })
+      .pipe(
+        Effect.scoped,
+        Effect.provide(fromToken(Redacted.make("stack"))),
+        Effect.provide(FetchHttpClient.layer),
+      ),
   );
 }
 
-test("the provider checks the target with the stack credential before building or minting a key", async () => {
+test("the publisher checks the target with the stack credential before building or minting a key", async () => {
   const { rootDir } = app();
   const build = vi.spyOn(builder, "build").mockResolvedValue(join(rootDir, "dist"));
   const request = vi
     .fn()
     .mockResolvedValueOnce(Response.json({ deploymentUrl: "https://other.convex.cloud" }));
   vi.stubGlobal("fetch", request);
-  await expect(reconcile(rootDir)).rejects.toThrow(
-    "The Convex deployment name and URL do not match",
-  );
+  await expect(prepare(rootDir)).rejects.toThrow("The Convex deployment name and URL do not match");
   expect(build).not.toHaveBeenCalled();
   expect(request).toHaveBeenCalledTimes(1);
   expect(new Headers(request.mock.calls[0][1].headers).get("authorization")).toBe("Bearer stack");
@@ -295,36 +245,36 @@ test("a failed key creation is not retried", async () => {
       Response.json({ code: "InternalServerError", message: "indeterminate" }, { status: 500 }),
     );
   vi.stubGlobal("fetch", request);
-  await expect(reconcile(rootDir)).rejects.toThrow();
+  await expect(prepare(rootDir)).rejects.toThrow();
   expect(request).toHaveBeenCalledTimes(2);
   expect(String(request.mock.calls[1][0])).toContain("create_deploy_key");
 });
 
-test("the provider refuses to replace an environment variable and revokes the temporary key", async () => {
-  const { rootDir } = app();
+test("a failed mount lookup revokes the hosting key, which has no push or env permissions", async () => {
+  const { rootDir, write } = app();
+  write("dist/index.html", "Home");
   vi.spyOn(builder, "build").mockResolvedValue(join(rootDir, "dist"));
-  const initialEnv = vi.fn(() => ({ JWT_PRIVATE_KEY: "replacement" }));
   const request = vi
     .fn()
     .mockResolvedValueOnce(Response.json({ deploymentUrl: url }))
     .mockResolvedValueOnce(Response.json({ deployKey: "temporary" }))
-    .mockResolvedValueOnce(Response.json({ environmentVariables: { JWT_PRIVATE_KEY: "old" } }))
+    .mockResolvedValueOnce(Response.json({ status: "error", errorMessage: "private" }))
     .mockResolvedValueOnce(Response.json({}));
   vi.stubGlobal("fetch", request);
-  await expect(
-    reconcile(rootDir, { initialEnv, accessToken: Effect.succeed(Redacted.make("override")) }),
-  ).rejects.toThrow("Cannot initialize an existing deployment variable");
-  expect(initialEnv).toHaveBeenCalledWith(new Set(["JWT_PRIVATE_KEY"]));
+  await expect(prepare(rootDir)).rejects.toThrow("Listing Convex components");
   expect(request).toHaveBeenCalledTimes(4);
   const calls = request.mock.calls;
   expect(calls.map(([, init]) => new Headers(init.headers).get("authorization"))).toEqual([
-    "Bearer override",
-    "Bearer override",
+    "Bearer stack",
+    "Bearer stack",
     "Convex temporary",
-    "Bearer override",
+    "Bearer stack",
   ]);
-  const { name } = await new Response(calls[1][1].body).json();
+  const { name, allowedActions } = await new Response(calls[1][1].body).json();
   expect(name).toMatch(/^hosting-/);
+  expect(allowedActions).not.toContain("deployment:deploy");
+  expect(allowedActions).not.toContain("deployment:env:view");
+  expect(allowedActions).not.toContain("deployment:env:write");
   expect(String(calls[3][0])).toContain("delete_deploy_key");
   expect(await new Response(calls[3][1].body).json()).toEqual({ id: name });
 });

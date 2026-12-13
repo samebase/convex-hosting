@@ -2,8 +2,9 @@
 
 ## Unreleased
 
-- Alchemy stacks can publish a Vite client and its Convex functions together with `Hosting.Vite`
-  from `@samebase/convex-hosting/alchemy`. The Alchemy peers are optional.
+- Alchemy stacks can publish a Vite client and its Convex functions together with
+  `ConvexHosting.withVite()` from `@samebase/convex-hosting/alchemy`. The Alchemy peers are
+  optional.
 
 - Deploy tools can publish a built directory through `@samebase/convex-hosting/publish` with their
   own Convex connection and code push. Existing CLI commands and component installations keep

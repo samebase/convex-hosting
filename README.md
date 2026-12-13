@@ -116,40 +116,37 @@ examples are such sites.
 
 ## Alchemy and Vite
 
-With a Convex Cloud deployment in an Alchemy stack, add a site to publish the Vite client and Convex
-functions together. Keep the usual component mount and `routeAll` in the app.
+Attach the Vite build to the functions that serve the app. Keep the usual component mount and
+`routeAll` in the app. The stack uses `Convex.providers()`.
 
 ```ts
-import * as Hosting from "@samebase/convex-hosting/alchemy";
+import * as Convex from "@alchemy.run/convex";
+import * as ConvexHosting from "@samebase/convex-hosting/alchemy";
 
-// Merge Hosting.providers() into the stack's providers.
-// Use this generator inside the stack after declaring the Convex deployment.
-function* publishSite(deployment: Hosting.ViteProps["deployment"]) {
-  const site = yield* Hosting.Vite("Site", {
+function* publishApp(deployment: Convex.Deployment) {
+  yield* Convex.Functions("Backend", {
     deployment,
-    htmlHandling: "none",
-    notFoundHandling: "single-page-application",
-  });
-  return { url: site.url };
+    rootDir: ".",
+  }).pipe(
+    ConvexHosting.withVite({
+      htmlHandling: "none",
+      notFoundHandling: "single-page-application",
+    }),
+  );
 }
 ```
 
-The deployment supplies `deploymentName` and `url`. For a deployment from
-`@samebase/alchemy-convex`, use
-`deployment: { deploymentName: deployment.name, url: deployment.url }` and leave its `source` unset.
-The site owns the push. Use one publisher per deployment.
+The build receives `VITE_CONVEX_URL` for the selected deployment. Vite supplies the client output
+directory. Keep it and `.convex-hosting/` out of the watched files. A fresh install pushes once to
+install the component, then again with the uploaded files. Updates push once.
 
-This optional entry needs the app's Vite and the Alchemy peers in the package manifest. Until
-[Distilled #2803](https://github.com/alchemy-run/distilled/pull/2803) ships, install the
-[preview of `@distilled.cloud/convex`](https://pkg.distilled.cloud/@distilled.cloud/convex/pr:2803:0505e57)
-for this adapter. The registry package and the preview both report `1.0.0-rc.23`, but only the
-preview has `runFunction` and `runTestFunction`. The CLI and serving code do not need this peer.
-
-Hosting uses the stack's Convex credentials or reads `CONVEX_ACCESS_TOKEN` when publishing. The
-build receives `VITE_CONVEX_URL` for the target deployment. Vite supplies the client output
-directory. See
+This optional integration needs the app's Vite and the preview builds of
+[Alchemy #4244](https://github.com/alchemy-run/alchemy/pull/4244) and
+[Distilled #2803](https://github.com/alchemy-run/distilled/pull/2803) pinned in the workspace. The
+matching registry versions lack the required operations. The CLI and serving component work without
+those packages. See
 [the Alchemy integration](https://github.com/samebase/convex-hosting/blob/main/docs/design.md#alchemy-and-vite)
-for credentials, change detection, and the provider versions tested.
+for credentials, change detection, and deployment order.
 
 ## Publishing from a deploy tool
 

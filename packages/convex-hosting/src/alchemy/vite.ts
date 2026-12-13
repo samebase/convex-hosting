@@ -1,17 +1,10 @@
 import { fork } from "node:child_process";
 import { createHash } from "node:crypto";
-import { hashDirectory, type MemoOptions } from "alchemy/Command/Memo";
+import { hashDirectory } from "alchemy/Command/Memo";
 import * as Effect from "effect/Effect";
 import type { PublishOptions } from "../publish.js";
 
-export type ViteProps = Pick<PublishOptions, "component" | "htmlHandling" | "notFoundHandling"> & {
-  /** The cloud deployment that already belongs to the app. */
-  deployment: { deploymentName: string; url: string };
-  /** App root, relative to the stack. */
-  rootDir?: string;
-  /** Source files that affect the build or functions, including the lockfile. */
-  memo?: MemoOptions | false;
-};
+export type ViteOptions = Pick<PublishOptions, "component" | "htmlHandling" | "notFoundHandling">;
 
 /** Vite exposes these variables in the client. The selected deployment always wins. */
 function clientEnv(url: string) {
@@ -22,43 +15,28 @@ function clientEnv(url: string) {
   return { ...Object.fromEntries(variables), VITE_CONVEX_URL: url };
 }
 
-export const fingerprint = Effect.fn(function* (props: ViteProps) {
-  const { deployment, rootDir = ".", component, htmlHandling, notFoundHandling, memo } = props;
-  // Hosting's generated file contains a fresh token on each publish. It cannot be a build input.
-  const files =
-    memo === false
-      ? undefined
-      : yield* hashDirectory({
-          cwd: rootDir,
-          memo: {
-            include: ["!(.convex-hosting|dist)", "!(.convex-hosting|dist)/**"],
-            lockfile: true,
-            ...memo,
-          },
-        });
-  // Vite reads these files even when they are ignored by Git.
-  const envFiles =
-    memo === false
-      ? undefined
-      : yield* hashDirectory({
-          cwd: rootDir,
-          memo: {
-            include: [".env", ".env.local", ".env.production", ".env.production.local"],
-            exclude: [],
-            lockfile: false,
-          },
-        });
+// Functions watches the project and lockfile. Vite also reads ignored env files.
+export const fingerprint = Effect.fn(function* (
+  rootDir: string,
+  url: string,
+  options: ViteOptions,
+) {
+  const envFiles = yield* hashDirectory({
+    cwd: rootDir,
+    memo: {
+      include: [".env", ".env.local", ".env.production", ".env.production.local"],
+      exclude: [],
+      lockfile: false,
+    },
+  });
   return createHash("sha256")
     .update(
       JSON.stringify([
-        files,
         envFiles,
-        deployment.deploymentName,
-        clientEnv(deployment.url),
-        rootDir,
-        component,
-        htmlHandling,
-        notFoundHandling,
+        clientEnv(url),
+        options.component,
+        options.htmlHandling,
+        options.notFoundHandling,
       ]),
     )
     .digest("hex");

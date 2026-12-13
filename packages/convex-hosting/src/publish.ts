@@ -37,12 +37,10 @@ export interface PublishOptions {
   log?: (message: string) => void;
 }
 
-/**
- * Publish an already built site. The caller owns the build, credentials and code push.
- * Serialize publishes per deployment and per checkout. A failed push stops the publish.
- * Only the code answering at the site URL can mark a version live for collection.
- */
-export async function publish(options: PublishOptions) {
+/** The CLI, standalone publisher and Alchemy adapter use the same upload format. */
+export function publication(
+  options: Omit<PublishOptions, "deployment"> & { deployment: Omit<HostingDeployment, "push"> },
+) {
   if (!options.directory) throw new Error("A built assets directory is required.");
   const { deployment, signal } = options;
   signal?.throwIfAborted();
@@ -53,25 +51,32 @@ export async function publish(options: PublishOptions) {
       globalThis.fetch(input, { ...init, signal: signal ?? init?.signal }),
     component: (name: string) => deployment.component(name),
   };
+  const uploadOptions: UploadOptions = {
+    dist: options.directory,
+    component: options.component ?? "hosting",
+    html_handling: AssetConfigSchema.shape.html_handling
+      .unwrap()
+      .parse(options.htmlHandling ?? "auto-trailing-slash"),
+    not_found_handling: AssetConfigSchema.shape.not_found_handling
+      .unwrap()
+      .parse(options.notFoundHandling ?? "none"),
+  };
+  return { publisher, uploadOptions };
+}
+
+/**
+ * Publish an already built site. The caller owns the build, credentials and code push.
+ * Serialize publishes per deployment and per checkout. A failed push stops the publish.
+ * Only the code answering at the site URL can mark a version live for collection.
+ */
+export async function publish(options: PublishOptions) {
+  const { deployment, signal } = options;
+  const { publisher, uploadOptions } = publication(options);
   const versionId = randomUUID();
-  await uploadAndPush(
-    publisher,
-    {
-      dist: options.directory,
-      component: options.component ?? "hosting",
-      html_handling: AssetConfigSchema.shape.html_handling
-        .unwrap()
-        .parse(options.htmlHandling ?? "auto-trailing-slash"),
-      not_found_handling: AssetConfigSchema.shape.not_found_handling
-        .unwrap()
-        .parse(options.notFoundHandling ?? "none"),
-    },
-    versionId,
-    () => {
-      signal?.throwIfAborted();
-      return deployment.push();
-    },
-  );
+  await uploadAndPush(publisher, uploadOptions, versionId, () => {
+    signal?.throwIfAborted();
+    return deployment.push();
+  });
   signal?.throwIfAborted();
   return finish(publisher, versionId, () => deployment.siteUrl());
 }

@@ -165,8 +165,8 @@ settings:
 catalogs:
   default:
     '@alchemy.run/convex':
-      specifier: 2.0.0-beta.88
-      version: 2.0.0-beta.88
+      specifier: https://pkg.alchemy.run/@alchemy.run/convex/-/4c068c78e3a071a8bc299c36e804f247909faca88a13922ee9b726167059936b.tgz
+      version: https://pkg.alchemy.run/@alchemy.run/convex/-/4c068c78e3a071a8bc299c36e804f247909faca88a13922ee9b726167059936b.tgz
     '@convex-dev/auth':
       specifier: 2.0.0-beta.0
       version: 2.0.0-beta.0
@@ -244,6 +244,9 @@ catalogs:
       version: 4.6.6
 
 overrides:
+  '@alchemy.run/convex>@distilled.cloud/convex': '-'
+  '@alchemy.run/convex>@distilled.cloud/core': 1.0.0-rc.23
+  '@alchemy.run/convex>alchemy': 2.0.0-beta.88
   '@distilled.cloud/convex>@distilled.cloud/core': 1.0.0-rc.23
   ws: 8.23.1
   vite: npm:@voidzero-dev/vite-plus-core@1.1.0
@@ -495,7 +498,7 @@ importers:
     devDependencies:
       '@alchemy.run/convex':
         specifier: 'catalog:'
-        version: 2.0.0-beta.88(alchemy@2.0.0-beta.88(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@types/node@24.19.2)(@types/react@19.3.0)(effect@4.2.0)(esbuild@0.28.1)(jiti@2.7.0)(typescript@7.0.2)(ws@8.23.1))(convex@1.49.0(react@19.3.0))(effect@4.2.0)
+        version: https://pkg.alchemy.run/@alchemy.run/convex/-/4c068c78e3a071a8bc299c36e804f247909faca88a13922ee9b726167059936b.tgz(alchemy@2.0.0-beta.88(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@types/node@24.19.2)(@types/react@19.3.0)(effect@4.2.0)(esbuild@0.28.1)(jiti@2.7.0)(typescript@7.0.2)(ws@8.23.1))(convex@1.49.0(react@19.3.0))(effect@4.2.0)
       '@distilled.cloud/convex':
         specifier: 'catalog:'
         version: https://pkg.distilled.cloud/@distilled.cloud/convex/-/9e0d136a7b2431bfd8b2cbdabca3fefeefe22b7e16fe129fd0c67bbe4d0f58cc.tgz(effect@4.2.0)
@@ -560,12 +563,13 @@ importers:
 
 packages:
 
-  '@alchemy.run/convex@2.0.0-beta.88':
-    resolution: {integrity: sha512-J7vn5eFlo+QZpddT5/iodkhnsbEhrXt7S9J6w0qHUm4vjciIfT5CmEQE7R9BBpjDM63EiWvKTvcnP56551tUvQ==}
+  '@alchemy.run/convex@https://pkg.alchemy.run/@alchemy.run/convex/-/4c068c78e3a071a8bc299c36e804f247909faca88a13922ee9b726167059936b.tgz':
+    resolution: {integrity: sha512-Gziwh8/hTmwA9ckT23M7Ap4NN6Ul+z9rMWTIXGbTNjLJZeDAGEuzossWL88GCa9XP2xCRLe/EYzYuEjQcN8rYw==, tarball: https://pkg.alchemy.run/@alchemy.run/convex/-/4c068c78e3a071a8bc299c36e804f247909faca88a13922ee9b726167059936b.tgz}
+    version: 2.0.0-beta.88
     peerDependencies:
-      '@alchemy.run/aws': 2.0.0-beta.88
-      '@alchemy.run/docker': 2.0.0-beta.88
-      '@distilled.cloud/aws': 1.0.0-rc.23
+      '@alchemy.run/aws': https://pkg.alchemy.run/@alchemy.run/aws/-/153b8ea49e0ec6bf2692d7bed394c59646eb062b5ff73de2773301fe28aeb42b.tgz
+      '@alchemy.run/docker': https://pkg.alchemy.run/@alchemy.run/docker/-/f09bc49f28fb64076aa551ee80cc23f991303af66dbe8a1a5860583d8af442ff.tgz
+      '@distilled.cloud/aws': https://pkg.alchemy.run/@distilled.cloud/aws/-/33de120fa4e005c0b7740f8cf25413f0fca4161b18a6ae9f2d0cf15c0649efbc.tgz
       alchemy: 2.0.0-beta.88
       convex: ^1.49.0
       effect: ~4.2.0
@@ -768,11 +772,6 @@ packages:
   '@cspotcode/source-map-support@0.8.1':
     resolution: {integrity: sha512-IchNf6dN4tHoMFIn/7OE8LWZ19Y6q/67Bmf6vnGREv8RSbBVb9LPJxEcnwrcwX6ixSvaiGoomAUvu4YSxXrVgw==}
     engines: {node: '>=12'}
-
-  '@distilled.cloud/convex@1.0.0-rc.23':
-    resolution: {integrity: sha512-fCbGCiHw32fWDZn0bEpAR0sBnH2YiBsdpwJLZ7Nhrv/UaK6yd00mFocNydy3vqCg6vHhrK+E/E2NW6tuZSzBdg==}
-    peerDependencies:
-      effect: ~4.1.7
 
   '@distilled.cloud/convex@https://pkg.distilled.cloud/@distilled.cloud/convex/-/9e0d136a7b2431bfd8b2cbdabca3fefeefe22b7e16fe129fd0c67bbe4d0f58cc.tgz':
     resolution: {integrity: sha512-Ov6FrjALJrQtgN7fNJ23UPsQ09C7JVvVj+F9DhGml9J2fup5qzhueUAulJmzD0eveTc4Dz5wntbZjEmqQ3wbvw==, tarball: https://pkg.distilled.cloud/@distilled.cloud/convex/-/9e0d136a7b2431bfd8b2cbdabca3fefeefe22b7e16fe129fd0c67bbe4d0f58cc.tgz}
@@ -3683,9 +3682,8 @@ packages:
 
 snapshots:
 
-  '@alchemy.run/convex@2.0.0-beta.88(alchemy@2.0.0-beta.88(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@types/node@24.19.2)(@types/react@19.3.0)(effect@4.2.0)(esbuild@0.28.1)(jiti@2.7.0)(typescript@7.0.2)(ws@8.23.1))(convex@1.49.0(react@19.3.0))(effect@4.2.0)':
+  '@alchemy.run/convex@https://pkg.alchemy.run/@alchemy.run/convex/-/4c068c78e3a071a8bc299c36e804f247909faca88a13922ee9b726167059936b.tgz(alchemy@2.0.0-beta.88(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@types/node@24.19.2)(@types/react@19.3.0)(effect@4.2.0)(esbuild@0.28.1)(jiti@2.7.0)(typescript@7.0.2)(ws@8.23.1))(convex@1.49.0(react@19.3.0))(effect@4.2.0)':
     dependencies:
-      '@distilled.cloud/convex': 1.0.0-rc.23(effect@4.2.0)
       '@distilled.cloud/core': 1.0.0-rc.23(effect@4.2.0)
       '@noble/ciphers': 2.4.0
       alchemy: 2.0.0-beta.88(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@types/node@24.19.2)(@types/react@19.3.0)(effect@4.2.0)(esbuild@0.28.1)(jiti@2.7.0)(typescript@7.0.2)(ws@8.23.1)
@@ -3914,11 +3912,6 @@ snapshots:
   '@cspotcode/source-map-support@0.8.1':
     dependencies:
       '@jridgewell/trace-mapping': 0.3.9
-
-  '@distilled.cloud/convex@1.0.0-rc.23(effect@4.2.0)':
-    dependencies:
-      '@distilled.cloud/core': 1.0.0-rc.23(effect@4.2.0)
-      effect: 4.2.0
 
   '@distilled.cloud/convex@https://pkg.distilled.cloud/@distilled.cloud/convex/-/9e0d136a7b2431bfd8b2cbdabca3fefeefe22b7e16fe129fd0c67bbe4d0f58cc.tgz(effect@4.2.0)':
     dependencies:

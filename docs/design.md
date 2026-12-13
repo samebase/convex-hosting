@@ -221,19 +221,19 @@ since the version file belongs to one checkout and the storage belongs to one de
 
 ### Alchemy and Vite
 
-The optional `@samebase/convex-hosting/alchemy` entry registers one resource, `ConvexHosting.Vite`.
-The app's existing provider keeps the project, deployments, and their deletion policies. Removing
-the site resource forgets the publish. Destroying the deployment removes its storage.
+The optional `@samebase/convex-hosting/alchemy` entry attaches a publisher to `Convex.Functions`
+with `ConvexHosting.withVite()`. The component still belongs to the app. The stack registers only
+the usual Convex providers. Alchemy owns the project, deployment, environment variables and code
+pushes. The publisher supplies the files imported by the app's `convex/http.ts`. This path currently
+requires a conventional Convex project.
 
-The site hashes the app sources and lockfile with Alchemy's file rules, the deployment, public Vite
-variables, mount and routing options. The hash also includes the app's `.env`, `.env.local`,
-`.env.production` and `.env.production.local` files even when ignored by Git. A change to any value
-in these files can trigger a rebuild. The default inputs leave out `dist/` and the generated
-`.convex-hosting/`. Set `rootDir` for an app in a subdirectory. Use `memo.include` for build inputs
-outside the app, or `memo: false` for inputs that cannot be tracked. Keep generated files out of
-explicit includes. Ignore custom output directories in Git. For a different Vite mode or envDir,
-include its inputs explicitly or use `memo: false`. A matching hash skips the build and both
-deployment APIs.
+`Convex.Functions` watches app sources, the lockfile, managed variables and target. Hosting adds
+public Vite variables, the mount, routing options and the contents of `.env`, `.env.local`,
+`.env.production` and `.env.production.local`, even when Git ignores them. A change to any value in
+these files can trigger a rebuild. Set `rootDir` and `memo` on Functions. Ignore the Vite output
+directory in Git. The uploader writes its own ignore file inside `.convex-hosting/`. Keep generated
+files out of explicit includes, especially the per-version mark token. For a custom Vite mode or
+envDir, include its inputs explicitly or use `memo: false`.
 
 When inputs change, the provider checks the target URL against Convex. It builds in a child process
 with the app's Vite, passing public `VITE_*` variables and setting `VITE_CONVEX_URL` for this
@@ -243,33 +243,31 @@ variables with a custom Vite prefix. The app's Vite config and plugins must work
 including any prerendering. The site serves the client output. SSR still needs the app's server
 entry and a compatible adapter.
 
-Pass a lazy Effect returning a redacted management token as `Hosting.providers({ accessToken })` to
-override the stack's Convex credentials. Without either, Hosting reads `CONVEX_ACCESS_TOKEN`. A
-temporary hosting key lists the components, runs the mounted functions and reads storage URLs
-through inline queries. Distilled sends the key in an explicit authorization header for component
-discovery and calls. The standalone query takes it in the body and uses a component ID, while a
-function call takes a mount path. The site reads its canonical address with `getCanonicalUrls`,
-including custom domains. A failed lookup stops deployment. An empty list is a successful lookup.
-Only a successful list without an active mount at the requested path permits the installation push.
-Removed components remain in the list as `unmounted`. The adapter disables automatic retries because
-a mutation may already have committed when its response is lost.
+On Convex Cloud the publisher uses the stack's Convex credentials. A temporary hosting key lists the
+components, runs the mounted functions and reads storage URLs through inline queries. Distilled
+sends the key in an explicit authorization header for component discovery and calls. The standalone
+query takes it in the body and uses a component ID, while a function call takes a mount path. The
+site reads its canonical address with `getCanonicalUrls`, including custom domains. A failed lookup
+stops deployment. An empty list is a successful lookup. Only a successful list without an active
+mount at the requested path permits the installation push. Removed components remain in the list as
+`unmounted`. The adapter disables automatic retries because a mutation may already have committed
+when its response is lost.
 
-With `initialEnv` the key also reads and sets environment variables. That optional callback receives
-the names present on the deployment and returns missing variables, for example a new auth key pair.
-It runs once before publishing, and cannot replace a name found in the read. As with deploys,
-serialize other writers to those variables.
+Alchemy revokes the hosting key after publishing or on failure. It expires after two hours and
+cannot change variables or push code. A self-hosted backend uses its admin key. For variables that
+need generating once, use `Convex.withInitialEnv` on Functions. It runs only when a push is planned.
+Keep writers to a deployment serialized.
 
-For each push the site calls the public `FunctionsProvider` from `@alchemy.run/convex/Functions`. It
-uses that provider's own temporary push key and supplies no managed variables. The hosting key is
-revoked on success or failure and expires after two hours. The site outputs its URL, version id and
-input hash. No keys or generated manifest enter its state.
+On a fresh deployment the publisher prepares an empty manifest for the installation push. After that
+push commits, the publisher uploads the files and Alchemy bundles the populated manifest. On an
+update, upload happens before the only push. Only a confirmed final push triggers the request to
+mark that version live. A failed push can leave an unserved version in storage and its manifest on
+disk until a later deploy. If the install succeeded, retrying uses the installed component and
+leaves the initialized variables intact.
 
-The adapter currently requires the
-[Distilled #2803](https://github.com/alchemy-run/distilled/pull/2803) preview. The Alchemy
-2.0.0-beta.88 release uses the Convex CLI for the code push. The earlier Score Four trial used the
-preview of [Alchemy #4244](https://github.com/alchemy-run/alchemy/pull/4244) at `320b496` with its
-matching Distilled Convex build for a CLI-free push. Both expose the same provider interface for a
-conventional Convex folder.
+Until releases include the new operations, use the workspace previews of
+[Alchemy #4244](https://github.com/alchemy-run/alchemy/pull/4244) and
+[Distilled #2803](https://github.com/alchemy-run/distilled/pull/2803).
 
 ## Serve
 

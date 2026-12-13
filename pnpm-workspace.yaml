@@ -3,7 +3,8 @@ packages:
   - "examples/*"
 
 catalog:
-  "@alchemy.run/convex": 2.0.0-beta.88
+  # Alchemy #4244 at 947e028 provides the asset binding on Functions.
+  "@alchemy.run/convex": "https://pkg.alchemy.run/@alchemy.run/convex/-/4c068c78e3a071a8bc299c36e804f247909faca88a13922ee9b726167059936b.tgz"
   # Distilled #2803 adds runFunction and runTestFunction. Replace with the first release that includes them.
   "@distilled.cloud/convex": "https://pkg.distilled.cloud/@distilled.cloud/convex/-/9e0d136a7b2431bfd8b2cbdabca3fefeefe22b7e16fe129fd0c67bbe4d0f58cc.tgz"
   "@convex-dev/auth": 2.0.0-beta.0
@@ -35,6 +36,10 @@ catalog:
 
 # Vite+ ships Vite and Vitest. Every package that asks for them gets the Vite+ builds.
 overrides:
+  # Use the pinned SDK directly. The preview tarball also declares preview URLs.
+  "@alchemy.run/convex>@distilled.cloud/convex": "-"
+  "@alchemy.run/convex>@distilled.cloud/core": 1.0.0-rc.23
+  "@alchemy.run/convex>alchemy": 2.0.0-beta.88
   # Keep the preview on the registry version of core. No nested URL dependencies.
   "@distilled.cloud/convex>@distilled.cloud/core": 1.0.0-rc.23
   # Convex 1.49.0 pins ws 8.21.0.
