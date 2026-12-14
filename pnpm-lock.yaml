@@ -321,12 +321,27 @@ importers:
         specifier: 'catalog:'
         version: 19.3.0(react@19.3.0)
     devDependencies:
+      '@alchemy.run/convex':
+        specifier: 'catalog:'
+        version: https://pkg.alchemy.run/@alchemy.run/convex/-/3175c1c87cd34e4add05a8d4798cbb50285948b97b63d78291210cd95df92968.tgz(alchemy@2.0.0-beta.88(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@types/react@19.3.0)(@voidzero-dev/vite-plus-core@1.1.0(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(effect@4.2.0)(ws@8.23.1))(convex@1.49.0(react@19.3.0))(effect@4.2.0)
+      '@distilled.cloud/convex':
+        specifier: 'catalog:'
+        version: https://pkg.distilled.cloud/@distilled.cloud/convex/-/9e0d136a7b2431bfd8b2cbdabca3fefeefe22b7e16fe129fd0c67bbe4d0f58cc.tgz(effect@4.2.0)
+      '@effect/platform-node':
+        specifier: 'catalog:'
+        version: 4.2.0(effect@4.2.0)(redis@6.4.0)
       '@types/react':
         specifier: 'catalog:'
         version: 19.3.0
       '@vitejs/plugin-react':
         specifier: 'catalog:'
         version: 6.1.2(@voidzero-dev/vite-plus-core@1.1.0(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))
+      alchemy:
+        specifier: 'catalog:'
+        version: 2.0.0-beta.88(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@types/react@19.3.0)(@voidzero-dev/vite-plus-core@1.1.0(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(effect@4.2.0)(ws@8.23.1)
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.0
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -498,7 +513,7 @@ importers:
     devDependencies:
       '@alchemy.run/convex':
         specifier: 'catalog:'
-        version: https://pkg.alchemy.run/@alchemy.run/convex/-/3175c1c87cd34e4add05a8d4798cbb50285948b97b63d78291210cd95df92968.tgz(alchemy@2.0.0-beta.88(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@types/node@24.19.2)(@types/react@19.3.0)(effect@4.2.0)(esbuild@0.28.1)(jiti@2.7.0)(typescript@7.0.2)(ws@8.23.1))(convex@1.49.0(react@19.3.0))(effect@4.2.0)
+        version: https://pkg.alchemy.run/@alchemy.run/convex/-/3175c1c87cd34e4add05a8d4798cbb50285948b97b63d78291210cd95df92968.tgz(alchemy@2.0.0-beta.88(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@types/react@19.3.0)(@voidzero-dev/vite-plus-core@1.1.0(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(effect@4.2.0)(ws@8.23.1))(convex@1.49.0(react@19.3.0))(effect@4.2.0)
       '@distilled.cloud/convex':
         specifier: 'catalog:'
         version: https://pkg.distilled.cloud/@distilled.cloud/convex/-/9e0d136a7b2431bfd8b2cbdabca3fefeefe22b7e16fe129fd0c67bbe4d0f58cc.tgz(effect@4.2.0)
@@ -510,7 +525,7 @@ importers:
         version: 24.19.2
       alchemy:
         specifier: 'catalog:'
-        version: 2.0.0-beta.88(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@types/node@24.19.2)(@types/react@19.3.0)(effect@4.2.0)(esbuild@0.28.1)(jiti@2.7.0)(typescript@7.0.2)(ws@8.23.1)
+        version: 2.0.0-beta.88(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@types/react@19.3.0)(@voidzero-dev/vite-plus-core@1.1.0(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(effect@4.2.0)(ws@8.23.1)
       convex:
         specifier: 'catalog:'
         version: 1.49.0(react@19.3.0)
@@ -2617,6 +2632,7 @@ packages:
       '@effect/platform-bun': ~4.2.0
       '@effect/platform-node': ~4.2.0
       effect: ~4.2.0
+      vite: ^7.0.0 || ^8.0.0
       ws: 8.23.1
     peerDependenciesMeta:
       '@alchemy.run/frontend-frameworks':
@@ -2624,6 +2640,8 @@ packages:
       '@effect/platform-bun':
         optional: true
       '@effect/platform-node':
+        optional: true
+      vite:
         optional: true
       ws:
         optional: true
@@ -3682,11 +3700,11 @@ packages:
 
 snapshots:
 
-  '@alchemy.run/convex@https://pkg.alchemy.run/@alchemy.run/convex/-/3175c1c87cd34e4add05a8d4798cbb50285948b97b63d78291210cd95df92968.tgz(alchemy@2.0.0-beta.88(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@types/node@24.19.2)(@types/react@19.3.0)(effect@4.2.0)(esbuild@0.28.1)(jiti@2.7.0)(typescript@7.0.2)(ws@8.23.1))(convex@1.49.0(react@19.3.0))(effect@4.2.0)':
+  '@alchemy.run/convex@https://pkg.alchemy.run/@alchemy.run/convex/-/3175c1c87cd34e4add05a8d4798cbb50285948b97b63d78291210cd95df92968.tgz(alchemy@2.0.0-beta.88(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@types/react@19.3.0)(@voidzero-dev/vite-plus-core@1.1.0(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(effect@4.2.0)(ws@8.23.1))(convex@1.49.0(react@19.3.0))(effect@4.2.0)':
     dependencies:
       '@distilled.cloud/core': 1.0.0-rc.23(effect@4.2.0)
       '@noble/ciphers': 2.4.0
-      alchemy: 2.0.0-beta.88(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@types/node@24.19.2)(@types/react@19.3.0)(effect@4.2.0)(esbuild@0.28.1)(jiti@2.7.0)(typescript@7.0.2)(ws@8.23.1)
+      alchemy: 2.0.0-beta.88(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@types/react@19.3.0)(@voidzero-dev/vite-plus-core@1.1.0(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(effect@4.2.0)(ws@8.23.1)
       convex: 1.49.0(react@19.3.0)
       effect: 4.2.0
 
@@ -5345,7 +5363,7 @@ snapshots:
       json-schema-traverse: 0.4.1
       uri-js: 4.4.1
 
-  alchemy@2.0.0-beta.88(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@types/node@24.19.2)(@types/react@19.3.0)(effect@4.2.0)(esbuild@0.28.1)(jiti@2.7.0)(typescript@7.0.2)(ws@8.23.1):
+  alchemy@2.0.0-beta.88(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@types/react@19.3.0)(@voidzero-dev/vite-plus-core@1.1.0(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(effect@4.2.0)(ws@8.23.1):
     dependencies:
       '@alchemy.run/node-utils': 2.0.0-beta.88(effect@4.2.0)
       '@alchemy.run/sigil': 0.1.0-alpha.5(@types/react@19.3.0)
@@ -5356,34 +5374,14 @@ snapshots:
       picomatch: 4.0.7
       rolldown: 1.2.16
       tinyglobby: 0.2.17
-      vite: '@voidzero-dev/vite-plus-core@1.1.0(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1)'
       yaml: 2.9.1
     optionalDependencies:
       '@effect/platform-node': 4.2.0(effect@4.2.0)(redis@6.4.0)
+      vite: '@voidzero-dev/vite-plus-core@1.1.0(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1)'
       ws: 8.23.1
     transitivePeerDependencies:
-      - '@arethetypeswrong/core'
-      - '@types/node'
       - '@types/react'
-      - '@typescript/native-preview'
-      - '@vitejs/devtools'
-      - '@volar/typescript'
-      - '@vue/language-core'
-      - esbuild
-      - jiti
-      - less
-      - publint
       - react-devtools-core
-      - sass
-      - sass-embedded
-      - stylus
-      - sugarss
-      - terser
-      - tsx
-      - typescript
-      - unplugin-unused
-      - unrun
-      - vue-tsc
 
   ansi-regex@5.0.1: {}
 

@@ -20,8 +20,13 @@
     "react-dom": "catalog:"
   },
   "devDependencies": {
+    "@alchemy.run/convex": "catalog:",
+    "@distilled.cloud/convex": "catalog:",
+    "@effect/platform-node": "catalog:",
     "@types/react": "catalog:",
     "@vitejs/plugin-react": "catalog:",
+    "alchemy": "catalog:",
+    "effect": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vite-plus": "catalog:"
