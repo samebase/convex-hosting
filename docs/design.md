@@ -198,12 +198,14 @@ part in it.
 
 ### Alchemy and Vite
 
-The optional `@samebase/convex-hosting/alchemy` entry attaches a publisher to `Convex.Functions`
+The optional `@samebase/convex-hosting/alchemy` entry attaches a push workflow to `Convex.Functions`
 with `ConvexHosting.withVite()`. The component still belongs to the app. The stack registers only
 the usual Convex providers. Alchemy owns the project, deployment, environment variables and code
-pushes. The publisher supplies the files imported by the app's `convex/http.ts`. This path currently
-requires a conventional Convex project. Run one publish at a time per checkout and per deployment.
-The version file belongs to one checkout and the storage belongs to one deployment.
+pushes. Hosting uses `Convex.withPush` to supply a fingerprint for planning and an Effect for
+deployment. That Effect decides when to yield the push provided by Alchemy. Each push bundles the
+current manifest imported by the app's `convex/http.ts`. This path currently requires a conventional
+Convex project. Run one publish at a time per checkout and per deployment. The version file belongs
+to one checkout and the storage belongs to one deployment.
 
 Install the adapter and the stack with the same physical copy of `effect`. When linking another
 checkout, two copies at the same version can still have separate stores for redacted credentials.
@@ -219,7 +221,7 @@ include the manifest when only the nested `.gitignore` excludes it. Keep generat
 explicit includes, especially the per-version mark token. For a custom Vite mode or envDir, include
 its inputs explicitly or use `memo: false`.
 
-When inputs change, the provider checks the target URL against Convex. It builds in a child process
+When inputs change, Hosting checks the cloud target URL against Convex. It builds in a child process
 with the app's Vite, passing public `VITE_*` variables and setting `VITE_CONVEX_URL` for this
 target. The child inherits PATH, HOME, USERPROFILE, SYSTEMROOT, TEMP, TMP, TMPDIR, CI and LANG. It
 does not inherit other environment variables, including NODE_OPTIONS, custom proxy settings and
@@ -237,14 +239,18 @@ mount at the requested path permits the installation push. Removed components re
 `unmounted`. The adapter disables automatic retries because a mutation may already have committed
 when its response is lost.
 
-Alchemy revokes the hosting key after publishing or on failure. It expires after two hours and
-cannot change variables or push code. A self-hosted backend uses its admin key.
+Hosting requests a separate key for each upload stage and for the final live check. It revokes each
+key when that stage ends, including on failure. No hosting key needs to stay valid while Alchemy
+waits for a schema change. Each key expires after two hours and cannot change variables or push
+code. A self-hosted backend uses its admin key.
 
 On a fresh deployment the publisher prepares an empty manifest for the installation push. After that
 push commits, the publisher uploads the files and Alchemy bundles the populated manifest. On an
 update, upload happens before the only push. Only a confirmed final push triggers the request to
 mark that version live. A failed push can leave an unserved version in storage and its manifest on
-disk until a later deploy. If the install succeeded, retrying uses the installed component.
+disk until a later deploy. If the install succeeded, retrying uses the installed component. Changing
+the mount name can also trigger installation. The empty manifest serves no files until the final
+push succeeds.
 
 Until releases include the new operations, use the workspace previews of
 [Alchemy #4244](https://github.com/alchemy-run/alchemy/pull/4244) and
