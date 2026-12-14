@@ -9,8 +9,9 @@ import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpClient from "effect/http/HttpClient";
 import * as Redacted from "effect/Redacted";
 import { afterEach, expect, onTestFinished, test, vi } from "vite-plus/test";
+import * as publishing from "../cli/upload.js";
 import { connect } from "./connection.js";
-import { viteAssets } from "./assets.js";
+import { viteWorkflow } from "./assets.js";
 import * as builder from "./vite.js";
 
 const url = "https://demo.convex.cloud";
@@ -210,10 +211,10 @@ test("a function uses the mount path, an inline query its id and the site its ca
   ]);
 });
 
-function prepare(rootDir: string) {
+function deploy(rootDir: string, push: Effect.Effect<void> = Effect.die("Unexpected push")) {
   return Effect.runPromise(
-    viteAssets({})
-      .prepare({ deployment, rootDir })
+    viteWorkflow({})
+      .deploy({ deployment, rootDir }, push)
       .pipe(
         Effect.scoped,
         Effect.provide(fromToken(Redacted.make("stack"))),
@@ -229,7 +230,7 @@ test("the publisher checks the target with the stack credential before building 
     .fn()
     .mockResolvedValueOnce(Response.json({ deploymentUrl: "https://other.convex.cloud" }));
   vi.stubGlobal("fetch", request);
-  await expect(prepare(rootDir)).rejects.toThrow("The Convex deployment name and URL do not match");
+  await expect(deploy(rootDir)).rejects.toThrow("The Convex deployment name and URL do not match");
   expect(build).not.toHaveBeenCalled();
   expect(request).toHaveBeenCalledTimes(1);
   expect(new Headers(request.mock.calls[0][1].headers).get("authorization")).toBe("Bearer stack");
@@ -245,7 +246,7 @@ test("a failed key creation is not retried", async () => {
       Response.json({ code: "InternalServerError", message: "indeterminate" }, { status: 500 }),
     );
   vi.stubGlobal("fetch", request);
-  await expect(prepare(rootDir)).rejects.toThrow();
+  await expect(deploy(rootDir)).rejects.toThrow();
   expect(request).toHaveBeenCalledTimes(2);
   expect(String(request.mock.calls[1][0])).toContain("create_deploy_key");
 });
@@ -261,7 +262,7 @@ test("a failed mount lookup revokes the hosting key, which has no push or env pe
     .mockResolvedValueOnce(Response.json({ status: "error", errorMessage: "private" }))
     .mockResolvedValueOnce(Response.json({}));
   vi.stubGlobal("fetch", request);
-  await expect(prepare(rootDir)).rejects.toThrow("Listing Convex components");
+  await expect(deploy(rootDir)).rejects.toThrow("Listing Convex components");
   expect(request).toHaveBeenCalledTimes(4);
   const calls = request.mock.calls;
   expect(calls.map(([, init]) => new Headers(init.headers).get("authorization"))).toEqual([
@@ -278,3 +279,53 @@ test("a failed mount lookup revokes the hosting key, which has no push or env pe
   expect(String(calls[3][0])).toContain("delete_deploy_key");
   expect(await new Response(calls[3][1].body).json()).toEqual({ id: name });
 });
+
+test.each(["install", "update", "failed push"])(
+  "%s closes each scoped hosting key before pushing and marks only a successful version",
+  async (scenario) => {
+    const { rootDir } = app();
+    const events: string[] = [];
+    const request = vi.fn().mockResolvedValueOnce(Response.json({ deploymentUrl: url }));
+    const names: string[] = [];
+    request.mockImplementation(async (input, init) => {
+      const body = await new Response(init.body).json();
+      if (String(input).includes("create_deploy_key")) {
+        events.push("open");
+        names.push(body.name);
+        return Response.json({ deployKey: "temporary" });
+      }
+      events.push(body.id === names[names.length - 1] ? "close" : "wrong key");
+      return Response.json({});
+    });
+    vi.stubGlobal("fetch", request);
+    vi.spyOn(builder, "build").mockResolvedValue(join(rootDir, "dist"));
+    vi.spyOn(publishing, "upload").mockImplementation(async () => {
+      events.push("upload");
+      return scenario === "update" ? undefined : "missing";
+    });
+    vi.spyOn(publishing, "uploadAfterPush").mockImplementation(async () => {
+      events.push("upload installed");
+    });
+    vi.spyOn(publishing, "finish").mockImplementation(async (_, versionId) => {
+      events.push("finish");
+      return { url, versionId };
+    });
+    const push = Effect.sync(() => {
+      events.push("push");
+      if (scenario === "failed push" && events.includes("upload installed"))
+        throw new Error("push failed");
+    });
+    if (scenario === "failed push")
+      await expect(deploy(rootDir, push)).rejects.toThrow("push failed");
+    else await deploy(rootDir, push);
+    expect(events).toEqual([
+      "open",
+      "upload",
+      "close",
+      "push",
+      ...(scenario === "update" ? [] : ["open", "upload installed", "close", "push"]),
+      ...(scenario === "failed push" ? [] : ["open", "finish", "close"]),
+    ]);
+    expect(new Set(names).size).toEqual(names.length);
+  },
+);
