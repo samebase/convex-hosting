@@ -198,14 +198,14 @@ part in it.
 
 ### Alchemy and Vite
 
-The optional `@samebase/convex-hosting/alchemy` entry attaches a push workflow to `Convex.Functions`
+The optional `@samebase/convex-hosting/alchemy` entry attaches a push strategy to `Convex.Functions`
 with `ConvexHosting.withVite()`. The component still belongs to the app. The stack registers only
 the usual Convex providers. Alchemy owns the project, deployment, environment variables and code
-pushes. Hosting uses `Convex.withPush` to supply a fingerprint for planning and an Effect for
-deployment. That Effect decides when to yield the push provided by Alchemy. Each push bundles the
-current manifest imported by the app's `convex/http.ts`. This path currently requires a conventional
-Convex project. Run one publish at a time per checkout and per deployment. The version file belongs
-to one checkout and the storage belongs to one deployment.
+pushes. Hosting uses `Convex.withPushStrategy` to register two functions. Alchemy calls
+`inputKey(target)` to detect extra build inputs and `run(push, target)` to publish the app. Each
+push bundles the current manifest imported by the app's `convex/http.ts`. This path currently
+requires a conventional Convex project. Run one publish at a time per checkout and per deployment.
+The version file belongs to one checkout and the storage belongs to one deployment.
 
 Install the adapter and the stack with the same physical copy of `effect`. When linking another
 checkout, two copies at the same version can still have separate stores for redacted credentials.

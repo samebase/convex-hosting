@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { resolve } from "node:path";
-import type { PushWorkflow } from "@alchemy.run/convex/Functions";
+import type { PushStrategy } from "@alchemy.run/convex/Functions";
 import * as Retry from "@distilled.cloud/convex/Retry";
 import {
   createDeployKey,
@@ -21,7 +21,7 @@ import {
 } from "../cli/upload.js";
 import { AssetConfigSchema } from "../workers-sdk/packages/workers-shared/utils/types.js";
 import { connect } from "./connection.js";
-import { build, fingerprint, type ViteOptions } from "./vite.js";
+import { build, inputKey, type ViteOptions } from "./vite.js";
 
 class PublishFailed extends Data.TaggedError("PublishFailed")<{ message: string }> {}
 const failed = (error: unknown) =>
@@ -53,10 +53,10 @@ const hostingKey = Effect.fn(function* (deploymentName: string) {
 });
 
 /** Build once. Close each hosting credential before waiting for a schema change. */
-export const viteWorkflow = (options: ViteOptions): PushWorkflow => ({
-  fingerprint: ({ rootDir, deployment, backend }) =>
-    fingerprint(rootDir, (deployment ?? backend).url, options),
-  deploy: Effect.fn(function* ({ rootDir, deployment, backend }, push) {
+export const vitePushStrategy = (options: ViteOptions): PushStrategy => ({
+  inputKey: ({ rootDir, deployment, backend }) =>
+    inputKey(rootDir, (deployment ?? backend).url, options),
+  run: Effect.fn(function* (push, { rootDir, deployment, backend }) {
     const cwd = resolve(rootDir);
     const { url } = deployment ?? backend;
     if (deployment) {

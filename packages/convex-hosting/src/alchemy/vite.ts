@@ -21,11 +21,7 @@ function clientEnv(url: string) {
 }
 
 // Functions watches the project and lockfile. Vite also reads ignored env files.
-export const fingerprint = Effect.fn(function* (
-  rootDir: string,
-  url: string,
-  options: ViteOptions,
-) {
+export const inputKey = Effect.fn(function* (rootDir: string, url: string, options: ViteOptions) {
   const envFiles = yield* hashDirectory({
     cwd: rootDir,
     memo: {

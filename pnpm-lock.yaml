@@ -165,8 +165,8 @@ settings:
 catalogs:
   default:
     '@alchemy.run/convex':
-      specifier: https://pkg.alchemy.run/@alchemy.run/convex/-/774dd5b459e4509758e9361325642cea43e3a78d353fe5e4617f8a0c7cc1ce5e.tgz
-      version: https://pkg.alchemy.run/@alchemy.run/convex/-/774dd5b459e4509758e9361325642cea43e3a78d353fe5e4617f8a0c7cc1ce5e.tgz
+      specifier: https://pkg.alchemy.run/@alchemy.run/convex/-/89e99112fd1e440007c7ff4645be77564370935a61442249314f85cb61c85297.tgz
+      version: https://pkg.alchemy.run/@alchemy.run/convex/-/89e99112fd1e440007c7ff4645be77564370935a61442249314f85cb61c85297.tgz
     '@convex-dev/auth':
       specifier: 2.0.0-beta.0
       version: 2.0.0-beta.0
@@ -207,8 +207,8 @@ catalogs:
       specifier: 2.0.0-beta.88
       version: 2.0.0-beta.88
     convex:
-      specifier: 1.49.0
-      version: 1.49.0
+      specifier: 1.51.2
+      version: 1.51.2
     convex-test:
       specifier: 0.0.61
       version: 0.0.61
@@ -258,7 +258,7 @@ importers:
     devDependencies:
       '@convex-dev/eslint-plugin':
         specifier: 5.0.0
-        version: 5.0.0(convex@1.49.0(react@19.3.0))(eslint@10.13.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@7.0.2)
+        version: 5.0.0(convex@1.51.2(react@19.3.0))(eslint@10.13.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@7.0.2)
       '@edge-runtime/vm':
         specifier: 'catalog:'
         version: 5.0.0
@@ -282,7 +282,7 @@ importers:
         version: link:../../packages/convex-hosting
       convex:
         specifier: 'catalog:'
-        version: 1.49.0(react@19.3.0)
+        version: 1.51.2(react@19.3.0)
     devDependencies:
       typescript:
         specifier: 'catalog:'
@@ -298,7 +298,7 @@ importers:
     dependencies:
       '@convex-dev/react-query':
         specifier: 'catalog:'
-        version: 0.1.0(@tanstack/react-query@5.104.2(react@19.3.0))(convex@1.49.0(react@19.3.0))
+        version: 0.1.0(@tanstack/react-query@5.104.2(react@19.3.0))(convex@1.51.2(react@19.3.0))
       '@samebase/convex-hosting':
         specifier: workspace:*
         version: link:../../packages/convex-hosting
@@ -313,7 +313,7 @@ importers:
         version: 1.168.61(@voidzero-dev/vite-plus-core@1.1.0(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(esbuild@0.28.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(rolldown@1.2.16)(supports-color@10.2.2)
       convex:
         specifier: 'catalog:'
-        version: 1.49.0(react@19.3.0)
+        version: 1.51.2(react@19.3.0)
       react:
         specifier: 'catalog:'
         version: 19.3.0
@@ -341,10 +341,10 @@ importers:
     dependencies:
       '@convex-dev/auth':
         specifier: 'catalog:'
-        version: 2.0.0-beta.0(convex@1.49.0(react@19.3.0))(prettier@3.9.10)(react@19.3.0)(typescript@7.0.2)(zod@4.6.6)
+        version: 2.0.0-beta.0(convex@1.51.2(react@19.3.0))(prettier@3.9.10)(react@19.3.0)(typescript@7.0.2)(zod@4.6.6)
       '@convex-dev/react-query':
         specifier: 'catalog:'
-        version: 0.1.0(@tanstack/react-query@5.104.2(react@19.3.0))(convex@1.49.0(react@19.3.0))
+        version: 0.1.0(@tanstack/react-query@5.104.2(react@19.3.0))(convex@1.51.2(react@19.3.0))
       '@samebase/convex-auth-tanstack-start':
         specifier: workspace:*
         version: link:../../packages/convex-auth-tanstack-start
@@ -368,7 +368,7 @@ importers:
         version: 1.168.61(@voidzero-dev/vite-plus-core@1.1.0(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(esbuild@0.28.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(rolldown@1.2.16)(supports-color@10.2.2)
       convex:
         specifier: 'catalog:'
-        version: 1.49.0(react@19.3.0)
+        version: 1.51.2(react@19.3.0)
       react:
         specifier: 'catalog:'
         version: 19.3.0
@@ -396,10 +396,10 @@ importers:
     dependencies:
       '@convex-dev/auth':
         specifier: 'catalog:'
-        version: 2.0.0-beta.0(convex@1.49.0(react@19.3.0))(prettier@3.9.10)(react@19.3.0)(typescript@7.0.2)(zod@4.6.6)
+        version: 2.0.0-beta.0(convex@1.51.2(react@19.3.0))(prettier@3.9.10)(react@19.3.0)(typescript@7.0.2)(zod@4.6.6)
       '@convex-dev/react-query':
         specifier: 'catalog:'
-        version: 0.1.0(@tanstack/react-query@5.104.2(react@19.3.0))(convex@1.49.0(react@19.3.0))
+        version: 0.1.0(@tanstack/react-query@5.104.2(react@19.3.0))(convex@1.51.2(react@19.3.0))
       '@samebase/convex-auth-tanstack-start':
         specifier: workspace:*
         version: link:../../packages/convex-auth-tanstack-start
@@ -417,7 +417,7 @@ importers:
         version: 1.168.61(@voidzero-dev/vite-plus-core@1.1.0(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(esbuild@0.28.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(rolldown@1.2.16)(supports-color@10.2.2)
       convex:
         specifier: 'catalog:'
-        version: 1.49.0(react@19.3.0)
+        version: 1.51.2(react@19.3.0)
       react:
         specifier: 'catalog:'
         version: 19.3.0
@@ -455,10 +455,10 @@ importers:
     devDependencies:
       '@convex-dev/auth':
         specifier: 'catalog:'
-        version: 2.0.0-beta.0(convex@1.49.0(react@19.3.0))(prettier@3.9.10)(react@19.3.0)(typescript@7.0.2)(zod@4.6.6)
+        version: 2.0.0-beta.0(convex@1.51.2(react@19.3.0))(prettier@3.9.10)(react@19.3.0)(typescript@7.0.2)(zod@4.6.6)
       '@convex-dev/react-query':
         specifier: 'catalog:'
-        version: 0.1.0(@tanstack/react-query@5.104.2(react@19.3.0))(convex@1.49.0(react@19.3.0))
+        version: 0.1.0(@tanstack/react-query@5.104.2(react@19.3.0))(convex@1.51.2(react@19.3.0))
       '@tanstack/react-router':
         specifier: 'catalog:'
         version: 1.170.42(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
@@ -473,7 +473,7 @@ importers:
         version: 19.3.0(@types/react@19.3.0)
       convex:
         specifier: 'catalog:'
-        version: 1.49.0(react@19.3.0)
+        version: 1.51.2(react@19.3.0)
       react:
         specifier: 'catalog:'
         version: 19.3.0
@@ -498,7 +498,7 @@ importers:
     devDependencies:
       '@alchemy.run/convex':
         specifier: 'catalog:'
-        version: https://pkg.alchemy.run/@alchemy.run/convex/-/774dd5b459e4509758e9361325642cea43e3a78d353fe5e4617f8a0c7cc1ce5e.tgz(alchemy@2.0.0-beta.88(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@types/node@24.19.2)(@types/react@19.3.0)(effect@4.2.0)(esbuild@0.28.1)(jiti@2.7.0)(typescript@7.0.2)(ws@8.23.1))(convex@1.49.0(react@19.3.0))(effect@4.2.0)
+        version: https://pkg.alchemy.run/@alchemy.run/convex/-/89e99112fd1e440007c7ff4645be77564370935a61442249314f85cb61c85297.tgz(alchemy@2.0.0-beta.88(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@types/node@24.19.2)(@types/react@19.3.0)(effect@4.2.0)(esbuild@0.28.1)(jiti@2.7.0)(typescript@7.0.2)(ws@8.23.1))(convex@1.51.2(react@19.3.0))(effect@4.2.0)
       '@distilled.cloud/convex':
         specifier: 'catalog:'
         version: https://pkg.distilled.cloud/@distilled.cloud/convex/-/9e0d136a7b2431bfd8b2cbdabca3fefeefe22b7e16fe129fd0c67bbe4d0f58cc.tgz(effect@4.2.0)
@@ -513,10 +513,10 @@ importers:
         version: 2.0.0-beta.88(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@types/node@24.19.2)(@types/react@19.3.0)(effect@4.2.0)(esbuild@0.28.1)(jiti@2.7.0)(typescript@7.0.2)(ws@8.23.1)
       convex:
         specifier: 'catalog:'
-        version: 1.49.0(react@19.3.0)
+        version: 1.51.2(react@19.3.0)
       convex-test:
         specifier: 'catalog:'
-        version: 0.0.61(convex@1.49.0(react@19.3.0))
+        version: 0.0.61(convex@1.51.2(react@19.3.0))
       effect:
         specifier: 'catalog:'
         version: 4.2.0
@@ -563,15 +563,15 @@ importers:
 
 packages:
 
-  '@alchemy.run/convex@https://pkg.alchemy.run/@alchemy.run/convex/-/774dd5b459e4509758e9361325642cea43e3a78d353fe5e4617f8a0c7cc1ce5e.tgz':
-    resolution: {integrity: sha512-OebYP2L+9RuzZczcQufRPlU4d5eZupuSHt00FtcjY/b1vWDE7B5sU/pToVdoin8ephHNAT+jZEh5yY54EVSX7g==, tarball: https://pkg.alchemy.run/@alchemy.run/convex/-/774dd5b459e4509758e9361325642cea43e3a78d353fe5e4617f8a0c7cc1ce5e.tgz}
+  '@alchemy.run/convex@https://pkg.alchemy.run/@alchemy.run/convex/-/89e99112fd1e440007c7ff4645be77564370935a61442249314f85cb61c85297.tgz':
+    resolution: {integrity: sha512-uMuTDAJYtWGr4uyadtKMIHc2KdV2C226hvXx4cLo9c5GLDL1nB7lIG+GsPLrtfKVHei+stbMmN45vXFCHG6EgA==, tarball: https://pkg.alchemy.run/@alchemy.run/convex/-/89e99112fd1e440007c7ff4645be77564370935a61442249314f85cb61c85297.tgz}
     version: 2.0.0-beta.88
     peerDependencies:
-      '@alchemy.run/aws': https://pkg.alchemy.run/@alchemy.run/aws/-/ad2fdb703ae251ee6491bbf519eef32075b8af96fffc1c16b2216ae61f24ecc8.tgz
-      '@alchemy.run/docker': https://pkg.alchemy.run/@alchemy.run/docker/-/d34584b7ea600c5719d69db4d240a75ae065cea476aacac8c7b51310cb29c453.tgz
+      '@alchemy.run/aws': https://pkg.alchemy.run/@alchemy.run/aws/-/9b3f1e46ffaf5213adc9431f09bb8a7675ebc7d904d6c7e50290057a5856c39d.tgz
+      '@alchemy.run/docker': https://pkg.alchemy.run/@alchemy.run/docker/-/69c519c7131de397c6d171533134701b6dfdbb1844a9bc520f30cb448fcfaaec.tgz
       '@distilled.cloud/aws': https://pkg.alchemy.run/@distilled.cloud/aws/-/33de120fa4e005c0b7740f8cf25413f0fca4161b18a6ae9f2d0cf15c0649efbc.tgz
       alchemy: 2.0.0-beta.88
-      convex: ^1.49.0
+      convex: ^1.51.2
       effect: ~4.2.0
     peerDependenciesMeta:
       '@alchemy.run/aws':
@@ -647,6 +647,11 @@ packages:
   '@babel/helpers@7.29.10':
     resolution: {integrity: sha512-EMCx3AGZ3WfAl6ht7AyQoPm2Lh+BGYEMdc4Q6Hf7uSCDOZFuLq44qNwL+iaim8VlyYhRAo4X43+weadK8ZB4Yg==}
     engines: {node: '>=6.9.0'}
+
+  '@babel/parser@7.28.5':
+    resolution: {integrity: sha512-KKBU1VGYR7ORr3At5HAtUQ+TV3SzRCXmA/8OdDZiLDBIZxVyzXuztPjfLd3BV1PRAQGCMWWSHYhL0F8d5uHBDQ==}
+    engines: {node: '>=6.0.0'}
+    hasBin: true
 
   '@babel/parser@7.29.9':
     resolution: {integrity: sha512-CjXrNHTnvqBVqHgdBysY3vk2T8tpJHb5/RMeHJBTyVa9xgugCB0CJTx/3oO8RV2QRQP391RWpB7D6hLjm8V9uA==}
@@ -2751,8 +2756,8 @@ packages:
     peerDependencies:
       convex: ^1.43.0
 
-  convex@1.49.0:
-    resolution: {integrity: sha512-mkr9oXF8/arkCI1kvYyGytWd62oVXNABh4uwLeI4UQVN6Zuudm4DlmSzNUJKF63djk6f/uUXC+6ffuVSkPLvzA==}
+  convex@1.51.2:
+    resolution: {integrity: sha512-FHTW+yxQ8NLTMmEup04gx1tQ+RXizHGmXETTT4w5zSAbrYixBIb3mw7rEFokTQSE/xp9JJbzNjJaAisGC9oxNw==}
     engines: {node: '>=22.0.0', npm: '>=7.0.0'}
     hasBin: true
     peerDependencies:
@@ -3682,13 +3687,15 @@ packages:
 
 snapshots:
 
-  '@alchemy.run/convex@https://pkg.alchemy.run/@alchemy.run/convex/-/774dd5b459e4509758e9361325642cea43e3a78d353fe5e4617f8a0c7cc1ce5e.tgz(alchemy@2.0.0-beta.88(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@types/node@24.19.2)(@types/react@19.3.0)(effect@4.2.0)(esbuild@0.28.1)(jiti@2.7.0)(typescript@7.0.2)(ws@8.23.1))(convex@1.49.0(react@19.3.0))(effect@4.2.0)':
+  '@alchemy.run/convex@https://pkg.alchemy.run/@alchemy.run/convex/-/89e99112fd1e440007c7ff4645be77564370935a61442249314f85cb61c85297.tgz(alchemy@2.0.0-beta.88(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@types/node@24.19.2)(@types/react@19.3.0)(effect@4.2.0)(esbuild@0.28.1)(jiti@2.7.0)(typescript@7.0.2)(ws@8.23.1))(convex@1.51.2(react@19.3.0))(effect@4.2.0)':
     dependencies:
+      '@babel/parser': 7.28.5
       '@distilled.cloud/core': 1.0.0-rc.23(effect@4.2.0)
       '@noble/ciphers': 2.4.0
       alchemy: 2.0.0-beta.88(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@types/node@24.19.2)(@types/react@19.3.0)(effect@4.2.0)(esbuild@0.28.1)(jiti@2.7.0)(typescript@7.0.2)(ws@8.23.1)
-      convex: 1.49.0(react@19.3.0)
+      convex: 1.51.2(react@19.3.0)
       effect: 4.2.0
+      esbuild: 0.27.0
 
   '@alchemy.run/node-utils@2.0.0-beta.88(effect@4.2.0)':
     dependencies:
@@ -3773,6 +3780,10 @@ snapshots:
       '@babel/template': 7.29.7
       '@babel/types': 7.29.8
 
+  '@babel/parser@7.28.5':
+    dependencies:
+      '@babel/types': 7.29.8
+
   '@babel/parser@7.29.9':
     dependencies:
       '@babel/types': 7.29.8
@@ -3853,17 +3864,17 @@ snapshots:
   '@cloudflare/workerd-windows-64@1.20261006.1':
     optional: true
 
-  '@convex-dev/auth@2.0.0-beta.0(convex@1.49.0(react@19.3.0))(prettier@3.9.10)(react@19.3.0)(typescript@7.0.2)(zod@4.6.6)':
+  '@convex-dev/auth@2.0.0-beta.0(convex@1.51.2(react@19.3.0))(prettier@3.9.10)(react@19.3.0)(typescript@7.0.2)(zod@4.6.6)':
     dependencies:
       '@babel/code-frame': 7.29.7
-      '@convex-dev/batch-worker': 0.3.6(convex@1.49.0(react@19.3.0))(prettier@3.9.10)(react@19.3.0)(typescript@7.0.2)(zod@4.6.6)
-      '@convex-dev/rate-limiter': 0.3.2(convex@1.49.0(react@19.3.0))(react@19.3.0)
+      '@convex-dev/batch-worker': 0.3.6(convex@1.51.2(react@19.3.0))(prettier@3.9.10)(react@19.3.0)(typescript@7.0.2)(zod@4.6.6)
+      '@convex-dev/rate-limiter': 0.3.2(convex@1.51.2(react@19.3.0))(react@19.3.0)
       '@simplewebauthn/browser': 14.0.0
       '@simplewebauthn/server': 14.0.3
       argon2id-wasm: 0.0.0-alpha.2
       chalk: 5.6.2
       commander: 14.0.3
-      convex: 1.49.0(react@19.3.0)
+      convex: 1.51.2(react@19.3.0)
       cookie: 1.1.1
       jose: 5.10.0
       ora: 9.4.1
@@ -3876,10 +3887,10 @@ snapshots:
       - typescript
       - zod
 
-  '@convex-dev/batch-worker@0.3.6(convex@1.49.0(react@19.3.0))(prettier@3.9.10)(react@19.3.0)(typescript@7.0.2)(zod@4.6.6)':
+  '@convex-dev/batch-worker@0.3.6(convex@1.51.2(react@19.3.0))(prettier@3.9.10)(react@19.3.0)(typescript@7.0.2)(zod@4.6.6)':
     dependencies:
-      convex: 1.49.0(react@19.3.0)
-      convex-helpers: 0.1.138(convex@1.49.0(react@19.3.0))(prettier@3.9.10)(react@19.3.0)(typescript@7.0.2)(zod@4.6.6)
+      convex: 1.51.2(react@19.3.0)
+      convex-helpers: 0.1.138(convex@1.51.2(react@19.3.0))(prettier@3.9.10)(react@19.3.0)(typescript@7.0.2)(zod@4.6.6)
     transitivePeerDependencies:
       - '@standard-schema/spec'
       - hono
@@ -3888,26 +3899,26 @@ snapshots:
       - typescript
       - zod
 
-  '@convex-dev/eslint-plugin@5.0.0(convex@1.49.0(react@19.3.0))(eslint@10.13.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@7.0.2)':
+  '@convex-dev/eslint-plugin@5.0.0(convex@1.51.2(react@19.3.0))(eslint@10.13.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@7.0.2)':
     dependencies:
       '@typescript-eslint/types': 8.58.2
       '@typescript-eslint/utils': 8.58.2(eslint@10.13.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@7.0.2)
-      convex: 1.49.0(react@19.3.0)
+      convex: 1.51.2(react@19.3.0)
     transitivePeerDependencies:
       - eslint
       - supports-color
       - typescript
 
-  '@convex-dev/rate-limiter@0.3.2(convex@1.49.0(react@19.3.0))(react@19.3.0)':
+  '@convex-dev/rate-limiter@0.3.2(convex@1.51.2(react@19.3.0))(react@19.3.0)':
     dependencies:
-      convex: 1.49.0(react@19.3.0)
+      convex: 1.51.2(react@19.3.0)
     optionalDependencies:
       react: 19.3.0
 
-  '@convex-dev/react-query@0.1.0(@tanstack/react-query@5.104.2(react@19.3.0))(convex@1.49.0(react@19.3.0))':
+  '@convex-dev/react-query@0.1.0(@tanstack/react-query@5.104.2(react@19.3.0))(convex@1.51.2(react@19.3.0))':
     dependencies:
       '@tanstack/react-query': 5.104.2(react@19.3.0)
-      convex: 1.49.0(react@19.3.0)
+      convex: 1.51.2(react@19.3.0)
 
   '@cspotcode/source-map-support@0.8.1':
     dependencies:
@@ -5466,20 +5477,20 @@ snapshots:
 
   convert-source-map@2.0.0: {}
 
-  convex-helpers@0.1.138(convex@1.49.0(react@19.3.0))(prettier@3.9.10)(react@19.3.0)(typescript@7.0.2)(zod@4.6.6):
+  convex-helpers@0.1.138(convex@1.51.2(react@19.3.0))(prettier@3.9.10)(react@19.3.0)(typescript@7.0.2)(zod@4.6.6):
     dependencies:
-      convex: 1.49.0(react@19.3.0)
+      convex: 1.51.2(react@19.3.0)
     optionalDependencies:
       prettier: 3.9.10
       react: 19.3.0
       typescript: 7.0.2
       zod: 4.6.6
 
-  convex-test@0.0.61(convex@1.49.0(react@19.3.0)):
+  convex-test@0.0.61(convex@1.51.2(react@19.3.0)):
     dependencies:
-      convex: 1.49.0(react@19.3.0)
+      convex: 1.51.2(react@19.3.0)
 
-  convex@1.49.0(react@19.3.0):
+  convex@1.51.2(react@19.3.0):
     dependencies:
       esbuild: 0.27.0
       prettier: 3.9.10

@@ -11,7 +11,7 @@ import * as Redacted from "effect/Redacted";
 import { afterEach, expect, onTestFinished, test, vi } from "vite-plus/test";
 import * as publishing from "../cli/upload.js";
 import { connect } from "./connection.js";
-import { viteWorkflow } from "./assets.js";
+import { vitePushStrategy } from "./assets.js";
 import * as builder from "./vite.js";
 
 const url = "https://demo.convex.cloud";
@@ -37,12 +37,12 @@ function app() {
   const write = (path: string, data: string) => writeFileSync(join(rootDir, path), data);
   const hash = (options: builder.ViteOptions = {}, target = url) =>
     Effect.runPromise(
-      builder.fingerprint(rootDir, target, options).pipe(Effect.provide(NodeServices.layer)),
+      builder.inputKey(rootDir, target, options).pipe(Effect.provide(NodeServices.layer)),
     );
   return { hash, write, rootDir };
 }
 
-test("routing, mount and deployment affect the Vite fingerprint", async () => {
+test("routing, mount and deployment affect the Vite input key", async () => {
   const { hash } = app();
   const initial = await hash();
   expect(await hash({ component: "files" })).not.toBe(initial);
@@ -213,8 +213,8 @@ test("a function uses the mount path, an inline query its id and the site its ca
 
 function deploy(rootDir: string, push: Effect.Effect<void> = Effect.die("Unexpected push")) {
   return Effect.runPromise(
-    viteWorkflow({})
-      .deploy({ deployment, rootDir }, push)
+    vitePushStrategy({})
+      .run(push, { deployment, rootDir })
       .pipe(
         Effect.scoped,
         Effect.provide(fromToken(Redacted.make("stack"))),
