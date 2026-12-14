@@ -25,7 +25,32 @@ The example has its own schema, so it needs its own Convex project.
 - `public/_headers` caches the hashed files under `/assets/` for a year, and `public/_redirects`
   sends `/home` to `/`: `curl -I <site>/home` answers 301 with `Location: /`.
 
-## Set up
+## Deploy a preview with Alchemy
+
+[The stack](./alchemy.run.ts) creates a separate Convex project and preview. From the repository
+root, run `pnpm install --frozen-lockfile`. Set `CONVEX_ACCESS_TOKEN` to a Convex team access token
+in your shell. Then run
+
+```sh
+cd examples/tanstack-spa
+pnpm exec alchemy deploy --stage counter-demo
+```
+
+Open the printed URL and click **Add a click**. Run `pnpm exec alchemy plan --stage counter-demo`
+again with the same inputs to see that nothing needs updating.
+
+- `Convex.providers()` supplies the providers that create the project and deployment and push code.
+- `Convex.Functions` reads the app in this directory. Piping it through `ConvexHosting.withVite`
+  attaches the Vite build and asset upload to this push. The first push installs the component, then
+  Hosting uploads the files and a second push serves them. Updates take one push.
+- [The component mount](./convex/convex.config.ts) and [HTTP router](./convex/http.ts) stay the
+  same. The router serves the uploaded version and falls back to the SPA shell for `/about`.
+
+Alchemy keeps state in `.alchemy/` in this checkout. Keep it until you run
+`pnpm exec alchemy destroy --stage counter-demo` to delete the demo project, preview and counter
+data.
+
+## Set up with the Convex CLI
 
 From `examples/tanstack-spa`:
 
@@ -46,7 +71,7 @@ The example commits `convex/_generated`, as Convex recommends, so a fresh clone 
 `npx convex dev` does not write it before its first push, and `npx convex codegen` bundles
 `convex/http.ts`, so on a fresh clone it fails with the "Could not resolve" error below.
 
-`convex/http.ts` imports `.convex-hosting/version.js`, which only `deploy:dev` writes. If
+`convex/http.ts` imports `.convex-hosting/version.js`, which the hosting step writes. If
 `.convex-hosting/` is deleted later, `npx convex dev` fails with a clear "Could not resolve" error,
 and `pnpm run deploy:dev` fixes it. `deploy:dev` prints the site URL when it ends.
 
