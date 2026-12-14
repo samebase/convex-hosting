@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { resolve } from "node:path";
-import type { FunctionAssets } from "@alchemy.run/convex/Functions";
+import type { PushWorkflow } from "@alchemy.run/convex/Functions";
 import * as Retry from "@distilled.cloud/convex/Retry";
 import {
   createDeployKey,
@@ -52,11 +52,11 @@ const hostingKey = Effect.fn(function* (deploymentName: string) {
   ).pipe(Effect.map(({ deployKey }) => deployKey));
 });
 
-/** Build once. Each stage gets its own cancellation signal and the same scoped credential. */
-export const viteAssets = (options: ViteOptions): FunctionAssets => ({
+/** Build once. Close each hosting credential before waiting for a schema change. */
+export const viteWorkflow = (options: ViteOptions): PushWorkflow => ({
   fingerprint: ({ rootDir, deployment, backend }) =>
     fingerprint(rootDir, (deployment ?? backend).url, options),
-  prepare: Effect.fn(function* ({ rootDir, deployment, backend }) {
+  deploy: Effect.fn(function* ({ rootDir, deployment, backend }, push) {
     const cwd = resolve(rootDir);
     const { url } = deployment ?? backend;
     if (deployment) {
@@ -70,7 +70,6 @@ export const viteAssets = (options: ViteOptions): FunctionAssets => ({
       try: (signal) => build(cwd, url, signal),
       catch: failed,
     });
-    const key = deployment ? yield* hostingKey(deployment.deploymentName) : backend.adminKey;
     const context = yield* Effect.context<HttpClient.HttpClient>();
     const versionId = randomUUID();
     const uploadOptions: UploadOptions = {
@@ -83,43 +82,33 @@ export const viteAssets = (options: ViteOptions): FunctionAssets => ({
         .unwrap()
         .parse(options.notFoundHandling ?? "none"),
     };
-    const stage = (signal: AbortSignal) => {
-      const connection = connect(url, key, context, signal);
-      const publisher: Publisher = {
-        cwd,
-        component: (name) => connection.component(name),
-        log: (message) => console.error(message),
-        fetch: (input, init) => globalThis.fetch(input, { ...init, signal }),
-      };
-      return { publisher, siteUrl: () => connection.siteUrl() };
-    };
-    const missing = yield* Effect.tryPromise({
-      try: (signal) => {
-        const { publisher } = stage(signal);
-        return upload(publisher, uploadOptions, versionId);
-      },
-      catch: failed,
-    });
-    if (missing !== undefined) yield* Effect.logInfo(notInstalledYet(uploadOptions.component));
-    return {
-      ...(missing === undefined
-        ? {}
-        : {
-            afterInstall: Effect.tryPromise({
-              try: (signal) => {
-                const { publisher } = stage(signal);
-                return uploadAfterPush(publisher, uploadOptions, versionId);
+    const stage = <A>(run: (publisher: Publisher, siteUrl: () => Promise<string>) => Promise<A>) =>
+      Effect.gen(function* () {
+        const key = deployment ? yield* hostingKey(deployment.deploymentName) : backend.adminKey;
+        return yield* Effect.tryPromise({
+          try: (signal) => {
+            const connection = connect(url, key, context, signal);
+            return run(
+              {
+                cwd,
+                component: (name) => connection.component(name),
+                log: (message) => console.error(message),
+                fetch: (input, init) => globalThis.fetch(input, { ...init, signal }),
               },
-              catch: failed,
-            }),
-          }),
-      afterPush: Effect.tryPromise({
-        try: (signal) => {
-          const { publisher, siteUrl } = stage(signal);
-          return finish(publisher, versionId, siteUrl);
-        },
-        catch: failed,
-      }).pipe(Effect.asVoid),
-    };
+              () => connection.siteUrl(),
+            );
+          },
+          catch: failed,
+        });
+      }).pipe(Effect.scoped);
+
+    const missing = yield* stage((publisher) => upload(publisher, uploadOptions, versionId));
+    if (missing !== undefined) {
+      yield* Effect.logInfo(notInstalledYet(uploadOptions.component));
+      yield* push;
+      yield* stage((publisher) => uploadAfterPush(publisher, uploadOptions, versionId));
+    }
+    yield* push;
+    yield* stage((publisher, siteUrl) => finish(publisher, versionId, siteUrl));
   }),
 });
