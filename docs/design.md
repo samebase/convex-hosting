@@ -203,9 +203,11 @@ with `ConvexHosting.withVite()`. The component still belongs to the app. The sta
 the usual Convex providers. Alchemy owns the project, deployment, environment variables and code
 pushes. Hosting uses `Convex.withPushStrategy` to register two functions. Alchemy calls
 `inputKey(target)` to detect extra build inputs and `run(push, target)` to publish the app. Each
-push bundles the current manifest imported by the app's `convex/http.ts`. This path currently
-requires a conventional Convex project. Run one publish at a time per checkout and per deployment.
-The version file belongs to one checkout and the storage belongs to one deployment.
+push bundles the current manifest imported by the app's `convex/http.ts`. An app without a `convex/`
+folder works too, with Alchemy #4244 at `53c19e8` or later. Its stack imports the routes before a
+build exists, so they pass `routeAll` a `site` function that imports the manifest and the server
+build at the first request. Run one publish at a time per checkout and per deployment. The version
+file belongs to one checkout and the storage belongs to one deployment.
 
 Install the adapter and the stack with the same physical copy of `effect`. When linking another
 checkout, two copies at the same version can still have separate stores for redacted credentials.

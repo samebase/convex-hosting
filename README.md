@@ -140,6 +140,19 @@ The build receives `VITE_CONVEX_URL` for the selected deployment. Vite supplies 
 directory. Exclude it and `/.convex-hosting/` in the project root's `.gitignore`. A fresh install
 pushes once to install the component, then again with the uploaded files. Updates push once.
 
+Without a `convex/` folder, mount the component with `Convex.Component` and load the generated files
+at the first request, because the stack imports your routes before the first build:
+
+```ts
+const router = httpRouter();
+routeAll({
+  http: router,
+  component: Hosting.api,
+  site: async () => ({ assets: (await import("../.convex-hosting/version.js")).assets }),
+});
+export const Site = Convex.http(router, { main: import.meta.url });
+```
+
 This optional integration needs the app's Vite and the preview builds of
 [Alchemy #4244](https://github.com/alchemy-run/alchemy/pull/4244) and
 [Distilled #2803](https://github.com/alchemy-run/distilled/pull/2803) pinned in the workspace. The
