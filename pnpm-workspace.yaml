@@ -42,6 +42,8 @@ overrides:
   "@alchemy.run/convex>alchemy": 2.0.0-beta.88
   # Keep the preview on the registry version of core. No nested URL dependencies.
   "@distilled.cloud/convex>@distilled.cloud/core": 1.0.0-rc.23
+  # GHSA-rfgr-cjwv-66j6: Babel still asks for semver 6.
+  "semver@6": 6.3.2
   ws: 8.23.1
   vite: "catalog:"
   vitest: "catalog:"
