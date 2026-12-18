@@ -20,6 +20,7 @@ import {
   type UploadOptions,
   VERSION_FILE,
   finish,
+  notInstalledAfterPush,
   notInstalledYet,
   servedVersion,
   upload,
@@ -45,6 +46,8 @@ export interface SiteProps {
 export interface SiteAttributes {
   /** The version file of the uploaded site. Absent while the hosting component is not installed. */
   file?: { revision: string; contents: string };
+  /** The run that found no hosting component: the push after it installs one, or the next run fails. */
+  missing?: { revision: string; pushed: string };
 }
 
 /**
@@ -83,6 +86,9 @@ const hostingKey = Effect.fn(function* (deploymentName: string) {
   ).pipe(Effect.map(({ deployKey }) => deployKey));
 });
 
+/** A new app runs twice before its upload: the second run takes the build of the first. */
+const builds = new Map<string, string>();
+
 /**
  * One run of the site. A new revision is built and uploaded, and its version
  * file returned for the functions to import. The run after the push that
@@ -90,9 +96,10 @@ const hostingKey = Effect.fn(function* (deploymentName: string) {
  * before the run ends.
  */
 export const publish = Effect.fn(function* (
-  { deployment, backend, rootDir, options, revision }: SiteProps,
-  uploaded: SiteAttributes["file"],
+  { deployment, backend, rootDir, options, revision, pushed }: SiteProps,
+  previous: SiteAttributes = {},
 ): Effect.fn.Return<SiteAttributes, PublishFailed, Credentials | HttpClient.HttpClient> {
+  const uploaded = previous.file;
   const target = deployment ?? backend;
   if (!target)
     return yield* new PublishFailed({ message: "The site has no deployment and no backend." });
@@ -139,10 +146,14 @@ export const publish = Effect.fn(function* (
     return { file: uploaded };
   }
 
-  const directory = yield* Effect.tryPromise({
-    try: (signal) => build(cwd, url, signal),
-    catch: failed,
-  });
+  const key = cwd + "\n" + revision;
+  const directory =
+    builds.get(key) ??
+    (yield* Effect.tryPromise({
+      try: (signal) => build(cwd, url, signal),
+      catch: failed,
+    }));
+  builds.set(key, directory);
   const versionId = randomUUID();
   const uploadOptions: UploadOptions = {
     dist: directory,
@@ -156,9 +167,15 @@ export const publish = Effect.fn(function* (
   };
   const missing = yield* stage((publisher) => upload(publisher, uploadOptions, versionId));
   if (missing !== undefined) {
+    // This project was pushed since a run found no component: no push will install it.
+    const before = previous.missing;
+    if (before?.revision === revision && before.pushed !== pushed)
+      return yield* new PublishFailed({
+        message: notInstalledAfterPush(uploadOptions.component, missing),
+      });
     // The functions push without the site, which installs the component, and this runs again.
     yield* Effect.logInfo(notInstalledYet(uploadOptions.component));
-    return {};
+    return { missing: { revision, pushed } };
   }
   return { file: { revision, contents: readFileSync(join(cwd, VERSION_FILE), "utf8") } };
 });
@@ -169,8 +186,7 @@ export const SiteProvider = () =>
     Effect.gen(function* () {
       const context = yield* Effect.context<Credentials | HttpClient.HttpClient>();
       return {
-        reconcile: ({ news, output }) =>
-          publish(news, output?.file).pipe(Effect.provideContext(context)),
+        reconcile: ({ news, output }) => publish(news, output).pipe(Effect.provideContext(context)),
         // The uploaded files are data of the deployment and go with it.
         delete: () => Effect.void,
       };

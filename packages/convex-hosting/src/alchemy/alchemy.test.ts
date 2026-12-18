@@ -211,9 +211,9 @@ test("a function uses the mount path, an inline query its id and the site its ca
   ]);
 });
 
-function deploy(rootDir: string, uploaded?: SiteAttributes["file"]) {
+function deploy(rootDir: string, previous?: SiteAttributes, pushed = "") {
   return Effect.runPromise(
-    publish({ deployment, rootDir, options: {}, revision: "this", pushed: "" }, uploaded).pipe(
+    publish({ deployment, rootDir, options: {}, revision: "this", pushed }, previous).pipe(
       Effect.provide(fromToken(Redacted.make("stack"))),
       Effect.provide(FetchHttpClient.layer),
     ),
@@ -277,9 +277,10 @@ test("a failed mount lookup revokes the hosting key, which has no push or env pe
   expect(await new Response(calls[3][1].body).json()).toEqual({ id: name });
 });
 
-test.each(["not installed", "new revision", "pushed revision"])(
+test.each(["not installed", "not installed after the push", "new revision", "pushed revision"])(
   "%s: each scoped hosting key is closed, and only a pushed version is marked",
   async (scenario) => {
+    const notInstalled = scenario.startsWith("not installed");
     const { rootDir, write } = app();
     const events: string[] = [];
     const request = vi.fn().mockResolvedValueOnce(Response.json({ deploymentUrl: url }));
@@ -305,22 +306,29 @@ test.each(["not installed", "new revision", "pushed revision"])(
     vi.spyOn(publishing, "upload").mockImplementation(async () => {
       events.push("upload");
       write(".convex-hosting/version.js", contents);
-      return scenario === "not installed" ? "missing" : undefined;
+      return notInstalled ? "missing" : undefined;
     });
     vi.spyOn(publishing, "finish").mockImplementation(async (_, versionId, __, site) => {
       events.push("finish " + site?.versionId);
       return { url, versionId };
     });
     const file = { revision: "this", contents };
+    const missing = { revision: "this", pushed: "" };
     if (scenario === "pushed revision") {
       // The functions that import the file are pushed: nothing is built again.
-      expect(await deploy(rootDir, file)).toEqual({ file });
+      expect(await deploy(rootDir, { file })).toEqual({ file });
       expect(build).not.toHaveBeenCalled();
       expect(events).toEqual(["open", "finish v1", "close"]);
+    } else if (scenario === "not installed after the push") {
+      // The same project was pushed since the last run, and has no component: a mistyped name.
+      await expect(deploy(rootDir, { missing }, "pushed")).rejects.toThrow(
+        'The component "hosting" is not installed after the push.',
+      );
+      expect(events).toEqual(["open", "upload", "close"]);
     } else {
       // An older revision is live: this one is uploaded, and marked by a later run.
-      const result = await deploy(rootDir, { revision: "older", contents: "" });
-      expect(result).toEqual(scenario === "not installed" ? {} : { file });
+      const result = await deploy(rootDir, { file: { revision: "older", contents: "" } });
+      expect(result).toEqual(notInstalled ? { missing } : { file });
       expect(events).toEqual(["open", "upload", "close"]);
     }
     expect(new Set(names).size).toEqual(names.length);

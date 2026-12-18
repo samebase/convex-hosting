@@ -45,7 +45,7 @@ const NOT_UPLOADED = versionFile({
  * functions import the version file that the upload returns, so each needs
  * the other. Alchemy orders the two: a new app is pushed without the site,
  * the site is uploaded, and a second push serves it. Later deploys upload,
- * then push once.
+ * then push once, as does an app that already has the hosting component.
  */
 export const withVite =
   (options: ViteOptions = {}) =>

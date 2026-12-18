@@ -128,11 +128,11 @@ export async function uploadAfterPush(
   versionId: string,
 ) {
   const missing = await upload(publisher, options, versionId);
-  if (missing !== undefined) {
-    throw new Error(
-      `The component "${options.component}" is not installed after the push.\n${missing}`,
-    );
-  }
+  if (missing !== undefined) throw new Error(notInstalledAfterPush(options.component, missing));
+}
+
+export function notInstalledAfterPush(component: string, probe: string) {
+  return `The component "${component}" is not installed after the push.\n${probe}`;
 }
 
 /**

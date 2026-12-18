@@ -165,8 +165,8 @@ settings:
 catalogs:
   default:
     '@alchemy.run/convex':
-      specifier: https://pkg.alchemy.run/@alchemy.run/convex/-/96ee55d5c1ceb182af05d98ab0576b5be99d83d7e0a7140f83389772a9c15017.tgz
-      version: https://pkg.alchemy.run/@alchemy.run/convex/-/96ee55d5c1ceb182af05d98ab0576b5be99d83d7e0a7140f83389772a9c15017.tgz
+      specifier: https://pkg.alchemy.run/@alchemy.run/convex/-/38c39e6cce55c0afef16fd300f88274e809d8ad02040d351a2dad026b463abe7.tgz
+      version: https://pkg.alchemy.run/@alchemy.run/convex/-/38c39e6cce55c0afef16fd300f88274e809d8ad02040d351a2dad026b463abe7.tgz
     '@convex-dev/auth':
       specifier: 2.0.0-beta.0
       version: 2.0.0-beta.0
@@ -499,7 +499,7 @@ importers:
     devDependencies:
       '@alchemy.run/convex':
         specifier: 'catalog:'
-        version: https://pkg.alchemy.run/@alchemy.run/convex/-/96ee55d5c1ceb182af05d98ab0576b5be99d83d7e0a7140f83389772a9c15017.tgz(alchemy@2.0.0-beta.88(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@types/node@24.19.2)(@types/react@19.3.0)(effect@4.2.0)(esbuild@0.28.1)(jiti@2.7.0)(typescript@7.0.2)(ws@8.23.1))(convex@1.51.2(react@19.3.0))(effect@4.2.0)
+        version: https://pkg.alchemy.run/@alchemy.run/convex/-/38c39e6cce55c0afef16fd300f88274e809d8ad02040d351a2dad026b463abe7.tgz(alchemy@2.0.0-beta.88(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@types/node@24.19.2)(@types/react@19.3.0)(effect@4.2.0)(esbuild@0.28.1)(jiti@2.7.0)(typescript@7.0.2)(ws@8.23.1))(convex@1.51.2(react@19.3.0))(effect@4.2.0)
       '@distilled.cloud/convex':
         specifier: 'catalog:'
         version: https://pkg.distilled.cloud/@distilled.cloud/convex/-/9e0d136a7b2431bfd8b2cbdabca3fefeefe22b7e16fe129fd0c67bbe4d0f58cc.tgz(effect@4.2.0)
@@ -564,12 +564,12 @@ importers:
 
 packages:
 
-  '@alchemy.run/convex@https://pkg.alchemy.run/@alchemy.run/convex/-/96ee55d5c1ceb182af05d98ab0576b5be99d83d7e0a7140f83389772a9c15017.tgz':
-    resolution: {integrity: sha512-B84nk52qcvUuuGMu7OteUqEJ5mWF5mWdAuQDb8aLG1N+3Y36UEsPtlN+whJrUgYp3NxIkDHKZ1Pb+X9slSjD3Q==, tarball: https://pkg.alchemy.run/@alchemy.run/convex/-/96ee55d5c1ceb182af05d98ab0576b5be99d83d7e0a7140f83389772a9c15017.tgz}
+  '@alchemy.run/convex@https://pkg.alchemy.run/@alchemy.run/convex/-/38c39e6cce55c0afef16fd300f88274e809d8ad02040d351a2dad026b463abe7.tgz':
+    resolution: {integrity: sha512-3pJ/O9iGFePZVAFSO8ZoUJXhIKia64ngbCrc2Hw6plSbuYKn6WkhKLHoI4vYkmif+azeG5HlqfaT0Rc6Lj+UdA==, tarball: https://pkg.alchemy.run/@alchemy.run/convex/-/38c39e6cce55c0afef16fd300f88274e809d8ad02040d351a2dad026b463abe7.tgz}
     version: 2.0.0-beta.88
     peerDependencies:
-      '@alchemy.run/aws': https://pkg.alchemy.run/@alchemy.run/aws/-/c82a11a092047c352516ceec787553353769996f56703750a71d98164c00c3d6.tgz
-      '@alchemy.run/docker': https://pkg.alchemy.run/@alchemy.run/docker/-/948c912aa207b8e82ebf1e9209260c7f4ba7d0fe1f6acf30c91e5a3cc4b3cffb.tgz
+      '@alchemy.run/aws': https://pkg.alchemy.run/@alchemy.run/aws/-/265473023baf261c506dc6e8e26958cf5a2125bdd52c7c9e31f51f526778c118.tgz
+      '@alchemy.run/docker': https://pkg.alchemy.run/@alchemy.run/docker/-/82bb341f2161204c24bee36a25a130a6cb453639309905e3ec2b33dcec5d0be1.tgz
       '@distilled.cloud/aws': https://pkg.alchemy.run/@distilled.cloud/aws/-/306892601d349715d01b8a24545aa9e0ebf6269802fcd0093f913f56ccfa392b.tgz
       alchemy: 2.0.0-beta.88
       convex: ^1.51.2
@@ -3580,7 +3580,7 @@ packages:
 
 snapshots:
 
-  '@alchemy.run/convex@https://pkg.alchemy.run/@alchemy.run/convex/-/96ee55d5c1ceb182af05d98ab0576b5be99d83d7e0a7140f83389772a9c15017.tgz(alchemy@2.0.0-beta.88(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@types/node@24.19.2)(@types/react@19.3.0)(effect@4.2.0)(esbuild@0.28.1)(jiti@2.7.0)(typescript@7.0.2)(ws@8.23.1))(convex@1.51.2(react@19.3.0))(effect@4.2.0)':
+  '@alchemy.run/convex@https://pkg.alchemy.run/@alchemy.run/convex/-/38c39e6cce55c0afef16fd300f88274e809d8ad02040d351a2dad026b463abe7.tgz(alchemy@2.0.0-beta.88(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@types/node@24.19.2)(@types/react@19.3.0)(effect@4.2.0)(esbuild@0.28.1)(jiti@2.7.0)(typescript@7.0.2)(ws@8.23.1))(convex@1.51.2(react@19.3.0))(effect@4.2.0)':
     dependencies:
       '@distilled.cloud/core': 1.0.0-rc.23(effect@4.2.0)
       '@noble/ciphers': 2.4.0
