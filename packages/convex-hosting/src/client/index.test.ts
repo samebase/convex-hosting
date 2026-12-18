@@ -56,6 +56,7 @@ async function setup(config: Config = {}) {
     options: {
       assets?: Assets;
       render?: () => Promise<Response>;
+      lazy?: boolean;
       headers?: Record<string, string>;
       method?: string;
     } = {},
@@ -65,11 +66,11 @@ async function setup(config: Config = {}) {
       const runQuery = vi.spyOn(ctx, "runQuery");
       const url = `https://example.convex.site${path}`;
       const worker = options.render === undefined ? undefined : { fetch: options.render };
+      const site = { assets: options.assets ?? assets, worker };
       const action = routeAll({
         http: httpRouter(),
         component,
-        assets: options.assets ?? assets,
-        worker,
+        ...(options.lazy ? { site: async () => site } : site),
       });
       const request = new Request(url, { method: options.method, headers: options.headers });
       // @ts-expect-error httpActionGeneric keeps the function as _handler; PublicHttpAction does not declare it.
@@ -124,6 +125,14 @@ describe("the site's action", () => {
     expect(hit.body).toBe("<h1>Home</h1>");
     expect(fetchStorage).toHaveBeenCalledOnce();
     expect(hit.calls).toBe(0);
+  });
+
+  test("a site imported at the first request answers files and pages", async () => {
+    vi.stubGlobal("fetch", async () => new Response("<h1>Home</h1>"));
+    const { serve } = await setup();
+    const render = async () => new Response("rendered");
+    expect((await serve("/", { lazy: true, render })).body).toBe("<h1>Home</h1>");
+    expect((await serve("/todos", { lazy: true, render })).body).toBe("rendered");
   });
 
   test("the request with the site's mark token marks the version live and answers the result", async () => {

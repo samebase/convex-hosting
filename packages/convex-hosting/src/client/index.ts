@@ -11,12 +11,8 @@ import { ASSETS_FORMAT, MARK_HEADER, type Assets } from "./manifest.js";
 
 export type { Assets } from "./manifest.js";
 
-/** What `routeAll` routes, each named as Cloudflare and Convex name it. */
-export type RouteAllOptions = {
-  /** The app's router, from `httpRouter()`. */
-  http: HttpRouter;
-  /** The installed component: `components.hosting`. */
-  component: ComponentApi;
+/** The files that a deploy generates: what `routeAll` serves. */
+export type Site = {
   /** `assets` from `.convex-hosting/version.js`, which `convex-hosting deploy` writes. */
   assets: Assets;
   /**
@@ -25,6 +21,24 @@ export type RouteAllOptions = {
    */
   worker?: { fetch(request: Request): Promise<Response> };
 };
+
+/** What `routeAll` routes, each named as Cloudflare and Convex name it. */
+export type RouteAllOptions = {
+  /** The app's router, from `httpRouter()`. */
+  http: HttpRouter;
+  /** The installed component: `components.hosting`. */
+  component: ComponentApi;
+} & (
+  | Site
+  | {
+      /**
+       * Imports the generated files at the first request. For routes that also load before a build
+       * exists, such as those of an app that Alchemy deploys without a `convex/` folder. The README
+       * has an example.
+       */
+      site: () => Promise<Site>;
+    }
+);
 
 /**
  * The HTTP action that serves the site, for `routeAll`: it answers a request with an asset (another
@@ -41,10 +55,12 @@ export type RouteAllOptions = {
  * with one, so a browser that asks for a script before its upload ended keeps the 404; the deploy
  * order prevents that case, because no page refers to a file that is not uploaded yet.
  */
-function serveSite({ component, assets, worker }: RouteAllOptions): PublicHttpAction {
+function serveSite(options: RouteAllOptions): PublicHttpAction {
+  const { component } = options;
   return httpActionGeneric(async (ctx, request) => {
     // Read first: a mark says when its request reached this code.
     const arrivedAt = Date.now();
+    const { assets, worker } = "site" in options ? await options.site() : options;
     if (assets.format !== ASSETS_FORMAT) {
       return notServed(
         500,

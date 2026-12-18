@@ -114,6 +114,56 @@ all. A single-page app adds `--not-found-handling single-page-application`. The
 [hello-world-assets-only](https://github.com/samebase/convex-hosting/tree/main/examples/hello-world-assets-only)
 examples are such sites.
 
+## Alchemy and Vite
+
+Attach the Vite build to the functions that serve the app. Keep the usual component mount and
+`routeAll` in the app. The stack adds `ConvexHosting.providers()` to `Convex.providers()`.
+
+```ts
+import * as Convex from "@alchemy.run/convex";
+import * as ConvexHosting from "@samebase/convex-hosting/alchemy";
+import * as Layer from "effect/Layer";
+
+const providers = Layer.mergeAll(Convex.providers(), ConvexHosting.providers());
+
+function* publishApp(deployment: Convex.Deployment) {
+  yield* Convex.Functions("Backend", {
+    deployment,
+    rootDir: ".",
+  }).pipe(
+    ConvexHosting.withVite({
+      htmlHandling: "none",
+      notFoundHandling: "single-page-application",
+    }),
+  );
+}
+```
+
+The build receives `VITE_CONVEX_URL` for the selected deployment. Vite supplies the client output
+directory. Exclude it and `/.convex-hosting/` in the project root's `.gitignore`. A fresh install
+pushes once to install the component, then again with the uploaded files. Updates push once.
+
+Without a `convex/` folder, mount the component with `Convex.Component` and load the generated files
+at the first request, because the stack imports your routes before the first build:
+
+```ts
+const router = httpRouter();
+routeAll({
+  http: router,
+  component: Hosting.api,
+  site: async () => ({ assets: (await import("../.convex-hosting/version.js")).assets }),
+});
+export const Site = Convex.http(router, { main: import.meta.url });
+```
+
+This optional integration needs the app's Vite and the preview builds of
+[Alchemy #4244](https://github.com/alchemy-run/alchemy/pull/4244) and
+[Distilled #2803](https://github.com/alchemy-run/distilled/pull/2803) pinned in the workspace. The
+matching registry versions lack the required operations. The CLI and serving component work without
+those packages. See
+[the Alchemy integration](https://github.com/samebase/convex-hosting/blob/main/docs/design.md#alchemy-and-vite)
+for credentials, change detection, and deployment order.
+
 ## Examples
 
 - [hello-world-assets-only](https://github.com/samebase/convex-hosting/tree/main/examples/hello-world-assets-only):

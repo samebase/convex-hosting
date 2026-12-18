@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Alchemy stacks can publish a Vite client and its Convex functions together with
+  `ConvexHosting.withVite()` from `@samebase/convex-hosting/alchemy`. The Alchemy peers are
+  optional.
+
 ## 0.15.0
 
 - A request reads no database. The deploy writes the version's assets into
