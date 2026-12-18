@@ -209,13 +209,19 @@ new app the site finds no component, so the functions are pushed with a version 
 nothing, the site is uploaded, and a second push carries its version file. A later deploy builds and
 uploads first, then pushes once. So does the first deploy of an app that already has the component,
 even when Alchemy has no record of it: nothing is pushed before the upload. If the component is
-still missing after the push, the deploy fails and names it. The site runs again after each push and
-asks the new code to mark its version live. The site's revision is a hash of the project, the
-lockfile, Vite's env files, the client's variables and the options. An app without a `convex/`
-folder works too, with Alchemy #4244 at `6c0b2d9` or later. Its stack imports the routes before a
-build exists, so they pass `routeAll` a `site` function that imports the manifest and the server
-build at the first request. Run one publish at a time per checkout and per deployment. The version
-file belongs to one checkout and the storage belongs to one deployment.
+still missing after the push, the deploy fails and names it. If the component is missing and the
+last deploy served the site through another component that is still installed, the deploy fails
+before any push, because that push would remove the component that serves the site. To move a site
+to a new component, install it in one deploy and switch to it in the next. The site runs again after
+each push and asks the new code to mark its version live. The site's revision is a hash of the
+project, the lockfile, Vite's env files, the client's variables and the options, plus a mark of the
+build on this disk. The functions can import the build, such as a server entry, so a checkout
+without the build of a revision gets a new revision: the site is built, uploaded and pushed, even
+when nothing changed. A CI run from a clean checkout therefore always builds and pushes. An app
+without a `convex/` folder works too, with Alchemy #4244 at `d423787` or later. Its stack imports
+the routes before a build exists, so they pass `routeAll` a `site` function that imports the
+manifest and the server build at the first request. Run one publish at a time per checkout and per
+deployment. The version file belongs to one checkout and the storage belongs to one deployment.
 
 Install the adapter and the stack with the same physical copy of `effect`. When linking another
 checkout, two copies at the same version can still have separate stores for redacted credentials.

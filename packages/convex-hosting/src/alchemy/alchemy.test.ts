@@ -51,6 +51,22 @@ test("routing, mount and deployment affect the Vite input key", async () => {
   expect(await hash({}, "https://other.convex.cloud")).not.toBe(initial);
 });
 
+test("a checkout without the build of a revision gets a new revision", async () => {
+  const { hash, rootDir, write } = app();
+  write(".gitignore", "/.convex-hosting/\n/dist/\n");
+  const fresh = await hash();
+  // The same deploy reads it again and must get the same answer.
+  expect(await hash()).toBe(fresh);
+  const built = fresh.split(":")[0] + ":built-elsewhere";
+  builder.recordBuild(rootDir, built, join(rootDir, "dist"));
+  expect(await hash()).toBe(built);
+  rmSync(join(rootDir, "dist"), { recursive: true });
+  expect(await hash()).toBe(fresh);
+  // A build of other inputs does not count.
+  mkdirSync(join(rootDir, "dist"));
+  expect(await hash({ component: "files" })).not.toBe(built);
+});
+
 test("the hash follows public build variables and ignores unrelated credentials", async () => {
   const { hash } = app();
   const initial = await hash();
@@ -211,9 +227,12 @@ test("a function uses the mount path, an inline query its id and the site its ca
   ]);
 });
 
-function deploy(rootDir: string, previous?: SiteAttributes, pushed = "") {
+function deploy(rootDir: string, previous?: SiteAttributes, pushed = "", served?: string) {
+  const props = { deployment, rootDir, options: {}, revision: "this", pushed };
+  // The last deploy's props, when it served the site through the component `served`.
+  const olds = served ? { ...props, options: { component: served } } : undefined;
   return Effect.runPromise(
-    publish({ deployment, rootDir, options: {}, revision: "this", pushed }, previous).pipe(
+    publish(props, previous, olds).pipe(
       Effect.provide(fromToken(Redacted.make("stack"))),
       Effect.provide(FetchHttpClient.layer),
     ),
@@ -277,7 +296,13 @@ test("a failed mount lookup revokes the hosting key, which has no push or env pe
   expect(await new Response(calls[3][1].body).json()).toEqual({ id: name });
 });
 
-test.each(["not installed", "not installed after the push", "new revision", "pushed revision"])(
+test.each([
+  "not installed",
+  "not installed after the push",
+  "not installed, another component serves the site",
+  "new revision",
+  "pushed revision",
+])(
   "%s: each scoped hosting key is closed, and only a pushed version is marked",
   async (scenario) => {
     const notInstalled = scenario.startsWith("not installed");
@@ -291,6 +316,13 @@ test.each(["not installed", "not installed after the push", "new revision", "pus
         events.push("open");
         names.push(body.name);
         return Response.json({ deployKey: "temporary" });
+      }
+      if (body.path === "_system/frontend/components:list") {
+        events.push("list");
+        return Response.json({
+          status: "success",
+          value: [{ id: "1", path: "site", state: "active" }],
+        });
       }
       events.push(body.id === names[names.length - 1] ? "close" : "wrong key");
       return Response.json({});
@@ -325,6 +357,13 @@ test.each(["not installed", "not installed after the push", "new revision", "pus
         'The component "hosting" is not installed after the push.',
       );
       expect(events).toEqual(["open", "upload", "close"]);
+    } else if (scenario === "not installed, another component serves the site") {
+      // The push that installs "hosting" would remove "site": stop before it.
+      const older = { file: { revision: "older", contents: "" } };
+      await expect(deploy(rootDir, older, "", "site")).rejects.toThrow(
+        'this deployment serves its site through "site"',
+      );
+      expect(events).toEqual(["open", "upload", "close", "open", "list", "close"]);
     } else {
       // An older revision is live: this one is uploaded, and marked by a later run.
       const result = await deploy(rootDir, { file: { revision: "older", contents: "" } });

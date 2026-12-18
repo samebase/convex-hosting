@@ -27,7 +27,7 @@ import {
 } from "../cli/upload.js";
 import { AssetConfigSchema } from "../workers-sdk/packages/workers-shared/utils/types.js";
 import { connect } from "./connection.js";
-import { build, type ViteOptions } from "./vite.js";
+import { build, recordBuild, type ViteOptions } from "./vite.js";
 
 export interface SiteProps {
   /** The Convex Cloud deployment of the functions that serve the site, or */
@@ -98,6 +98,7 @@ const builds = new Map<string, string>();
 export const publish = Effect.fn(function* (
   { deployment, backend, rootDir, options, revision, pushed }: SiteProps,
   previous: SiteAttributes = {},
+  olds?: SiteProps,
 ): Effect.fn.Return<SiteAttributes, PublishFailed, Credentials | HttpClient.HttpClient> {
   const uploaded = previous.file;
   const target = deployment ?? backend;
@@ -147,13 +148,15 @@ export const publish = Effect.fn(function* (
   }
 
   const key = cwd + "\n" + revision;
-  const directory =
-    builds.get(key) ??
-    (yield* Effect.tryPromise({
+  let directory = builds.get(key);
+  if (directory === undefined) {
+    directory = yield* Effect.tryPromise({
       try: (signal) => build(cwd, url, signal),
       catch: failed,
-    }));
-  builds.set(key, directory);
+    });
+    builds.set(key, directory);
+    recordBuild(cwd, revision, resolve(cwd, directory));
+  }
   const versionId = randomUUID();
   const uploadOptions: UploadOptions = {
     dist: directory,
@@ -173,6 +176,20 @@ export const publish = Effect.fn(function* (
       return yield* new PublishFailed({
         message: notInstalledAfterPush(uploadOptions.component, missing),
       });
+    // The last deploy served the site through another component. If it is
+    // still there, the push that installs this one would take the site down.
+    const served = olds?.options.component ?? "hosting";
+    if (
+      olds &&
+      (olds.deployment ?? olds.backend)?.url === url &&
+      served !== uploadOptions.component
+    ) {
+      const live = yield* stage((publisher) => publisher.component(served));
+      if (!("missing" in live))
+        return yield* new PublishFailed({
+          message: `The component "${uploadOptions.component}" is not installed, and this deployment serves its site through "${served}". Check the name. To move the site to a new component, install it in one deploy and switch to it in the next.`,
+        });
+    }
     // The functions push without the site, which installs the component, and this runs again.
     yield* Effect.logInfo(notInstalledYet(uploadOptions.component));
     return { missing: { revision, pushed } };
@@ -186,7 +203,8 @@ export const SiteProvider = () =>
     Effect.gen(function* () {
       const context = yield* Effect.context<Credentials | HttpClient.HttpClient>();
       return {
-        reconcile: ({ news, output }) => publish(news, output).pipe(Effect.provideContext(context)),
+        reconcile: ({ news, output, olds }) =>
+          publish(news, output, olds).pipe(Effect.provideContext(context)),
         // The uploaded files are data of the deployment and go with it.
         delete: () => Effect.void,
       };

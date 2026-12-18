@@ -1,8 +1,10 @@
 import { fork } from "node:child_process";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { hashDirectory } from "alchemy/Command/Memo";
 import * as Effect from "effect/Effect";
-import { ignoreStateDir, type UploadOptions } from "../cli/upload.js";
+import { ignoreStateDir, STATE_DIR, writeStateFile, type UploadOptions } from "../cli/upload.js";
 
 export interface ViteOptions {
   /** Component mount name, as in app.use(hosting). Defaults to hosting. */
@@ -20,12 +22,41 @@ function clientEnv(url: string) {
   return { ...Object.fromEntries(variables), VITE_CONVEX_URL: url };
 }
 
+/** Where a build notes its revision and its directory, one per line. */
+const BUILD_FILE = join(STATE_DIR, "build");
+
+/** One per process: the plan and the apply of a deploy name the same revision. */
+const run = randomUUID();
+
+/** Notes that the build of `revision` is in `directory`. */
+export function recordBuild(rootDir: string, revision: string, directory: string) {
+  writeStateFile({ cwd: rootDir }, BUILD_FILE, revision + "\n" + directory + "\n");
+}
+
+/** The revision of the build on this disk, when it was made from `inputs`. */
+function builtRevision(rootDir: string, inputs: string) {
+  const file = join(rootDir, BUILD_FILE);
+  if (!existsSync(file)) return undefined;
+  const [revision = "", directory = ""] = readFileSync(file, "utf8").split("\n");
+  return revision.split(":")[0] === inputs && existsSync(directory) ? revision : undefined;
+}
+
 /**
- * A hash of everything the site is built from: the project and its lockfile,
+ * The revision of the site: a hash of everything it is built from, and which
+ * build of it is on this disk. The hash covers the project and its lockfile,
  * the ignored env files that Vite also reads, the client's variables and the
  * options. The version file must stay out of it, because a deploy writes it.
+ *
+ * The functions can import the build, such as a server entry, so they are
+ * bundled from this disk. A checkout without the build gets a new revision,
+ * which builds the site before the functions are pushed.
  */
 export const revisionOf = Effect.fn(function* (rootDir: string, url: string, options: ViteOptions) {
+  const inputs = yield* inputsOf(rootDir, url, options);
+  return builtRevision(rootDir, inputs) ?? inputs + ":" + run;
+});
+
+const inputsOf = Effect.fn(function* (rootDir: string, url: string, options: ViteOptions) {
   yield* Effect.sync(() => ignoreStateDir(rootDir));
   const project = yield* hashDirectory({ cwd: rootDir });
   const envFiles = yield* hashDirectory({
