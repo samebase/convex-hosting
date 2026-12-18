@@ -3,8 +3,8 @@ packages:
   - "examples/*"
 
 catalog:
-  # Alchemy #4244 at 930cd39 provides Convex.withPushStrategy.
-  "@alchemy.run/convex": "https://pkg.alchemy.run/@alchemy.run/convex/-/89e99112fd1e440007c7ff4645be77564370935a61442249314f85cb61c85297.tgz"
+  # Alchemy #4244 at 5e82955 lets a resource bind a file that the functions import.
+  "@alchemy.run/convex": "https://pkg.alchemy.run/@alchemy.run/convex/-/96ee55d5c1ceb182af05d98ab0576b5be99d83d7e0a7140f83389772a9c15017.tgz"
   # Distilled #2803 adds runFunction and runTestFunction. Replace with the first release that includes them.
   "@distilled.cloud/convex": "https://pkg.distilled.cloud/@distilled.cloud/convex/-/9e0d136a7b2431bfd8b2cbdabca3fefeefe22b7e16fe129fd0c67bbe4d0f58cc.tgz"
   "@convex-dev/auth": 2.0.0-beta.0

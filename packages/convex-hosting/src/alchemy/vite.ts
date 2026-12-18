@@ -2,7 +2,7 @@ import { fork } from "node:child_process";
 import { createHash } from "node:crypto";
 import { hashDirectory } from "alchemy/Command/Memo";
 import * as Effect from "effect/Effect";
-import type { UploadOptions } from "../cli/upload.js";
+import { ignoreStateDir, type UploadOptions } from "../cli/upload.js";
 
 export interface ViteOptions {
   /** Component mount name, as in app.use(hosting). Defaults to hosting. */
@@ -20,8 +20,14 @@ function clientEnv(url: string) {
   return { ...Object.fromEntries(variables), VITE_CONVEX_URL: url };
 }
 
-// Functions watches the project and lockfile. Vite also reads ignored env files.
-export const inputKey = Effect.fn(function* (rootDir: string, url: string, options: ViteOptions) {
+/**
+ * A hash of everything the site is built from: the project and its lockfile,
+ * the ignored env files that Vite also reads, the client's variables and the
+ * options. The version file must stay out of it, because a deploy writes it.
+ */
+export const revisionOf = Effect.fn(function* (rootDir: string, url: string, options: ViteOptions) {
+  yield* Effect.sync(() => ignoreStateDir(rootDir));
+  const project = yield* hashDirectory({ cwd: rootDir });
   const envFiles = yield* hashDirectory({
     cwd: rootDir,
     memo: {
@@ -33,6 +39,7 @@ export const inputKey = Effect.fn(function* (rootDir: string, url: string, optio
   return createHash("sha256")
     .update(
       JSON.stringify([
+        project,
         envFiles,
         clientEnv(url),
         options.component,

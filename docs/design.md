@@ -198,16 +198,21 @@ part in it.
 
 ### Alchemy and Vite
 
-The optional `@samebase/convex-hosting/alchemy` entry attaches a push strategy to `Convex.Functions`
-with `ConvexHosting.withVite()`. The component still belongs to the app. The stack registers only
-the usual Convex providers. Alchemy owns the project, deployment, environment variables and code
-pushes. Hosting uses `Convex.withPushStrategy` to register two functions. Alchemy calls
-`inputKey(target)` to detect extra build inputs and `run(push, target)` to publish the app. Each
-push bundles the current manifest imported by the app's `convex/http.ts`. An app without a `convex/`
-folder works too, with Alchemy #4244 at `53c19e8` or later. Its stack imports the routes before a
-build exists, so they pass `routeAll` a `site` function that imports the manifest and the server
-build at the first request. Run one publish at a time per checkout and per deployment. The version
-file belongs to one checkout and the storage belongs to one deployment.
+The optional `@samebase/convex-hosting/alchemy` entry adds one resource, the site, next to
+`Convex.Functions` with `ConvexHosting.withVite()`. The component still belongs to the app. The
+stack registers `ConvexHosting.providers()` next to the Convex providers. Alchemy owns the project,
+deployment, environment variables and code pushes. The site needs the pushed functions, because the
+upload goes through their hosting component, and the functions need the site, because they import
+its version file. The site takes the hash of the push as an input and binds its version file to the
+functions, and Alchemy orders the two as it orders any pair of resources that need each other. A new
+app is pushed with a version file that serves nothing, the site is built and uploaded, and a second
+push carries its version file. A later deploy builds and uploads first, then pushes once. The site
+runs again after each push and asks the new code to mark its version live. The site's revision is a
+hash of the project, the lockfile, Vite's env files, the client's variables and the options. An app
+without a `convex/` folder works too, with Alchemy #4244 at `5e82955` or later. Its stack imports
+the routes before a build exists, so they pass `routeAll` a `site` function that imports the
+manifest and the server build at the first request. Run one publish at a time per checkout and per
+deployment. The version file belongs to one checkout and the storage belongs to one deployment.
 
 Install the adapter and the stack with the same physical copy of `effect`. When linking another
 checkout, two copies at the same version can still have separate stores for redacted credentials.

@@ -117,11 +117,14 @@ examples are such sites.
 ## Alchemy and Vite
 
 Attach the Vite build to the functions that serve the app. Keep the usual component mount and
-`routeAll` in the app. The stack uses `Convex.providers()`.
+`routeAll` in the app. The stack adds `ConvexHosting.providers()` to `Convex.providers()`.
 
 ```ts
 import * as Convex from "@alchemy.run/convex";
 import * as ConvexHosting from "@samebase/convex-hosting/alchemy";
+import * as Layer from "effect/Layer";
+
+const providers = Layer.mergeAll(Convex.providers(), ConvexHosting.providers());
 
 function* publishApp(deployment: Convex.Deployment) {
   yield* Convex.Functions("Backend", {

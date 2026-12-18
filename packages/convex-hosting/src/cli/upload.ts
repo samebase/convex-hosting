@@ -101,6 +101,7 @@ export async function finish(
   publisher: Publisher,
   versionId: string,
   siteUrl: () => Promise<string>,
+  site: Pick<Assets, "versionId" | "markToken"> = readVersionFile(publisher),
 ) {
   let url: string;
   try {
@@ -110,7 +111,7 @@ export async function finish(
     const message = error instanceof Error ? error.message : String(error);
     throw new Error(`Deployed version ${versionId}, but reading the site URL failed: ${message}`);
   }
-  await markServedVersion(publisher, url, readVersionFile(publisher));
+  await markServedVersion(publisher, url, site);
   publisher.log(`Deployed version ${versionId} to ${url}.`);
 
   return { url, versionId };
@@ -317,23 +318,29 @@ const ASSETS_LINE = "export const assets = ";
  * declaration, and would infer `string` where `Assets` has a union of literals.
  */
 function writeVersionFile(publisher: Publisher, assets: Assets) {
-  writeStateFile(
-    publisher,
-    VERSION_FILE,
+  writeStateFile(publisher, VERSION_FILE, versionFile(assets));
+}
+
+/** The text of a version file. */
+export function versionFile(assets: Assets) {
+  return (
     `/** @type {import("@samebase/convex-hosting").Assets} */\n` +
-      `${ASSETS_LINE}${JSON.stringify(assets)};\n`,
+    `${ASSETS_LINE}${JSON.stringify(assets)};\n`
   );
 }
 
-/** The id and the mark token of the assets in the version file that the upload wrote. */
-function readVersionFile(publisher: Publisher): Pick<Assets, "versionId" | "markToken"> {
-  const line = readFileSync(join(publisher.cwd, VERSION_FILE), "utf8")
-    .split("\n")
-    .find((text) => text.startsWith(ASSETS_LINE));
+/** The id and the mark token of the assets in the text of a version file. */
+export function servedVersion(text: string): Pick<Assets, "versionId" | "markToken"> {
+  const line = text.split("\n").find((text) => text.startsWith(ASSETS_LINE));
   if (line === undefined) throw new Error(`${VERSION_FILE} has no assets.`);
   return z
     .object({ versionId: z.string(), markToken: z.string() })
     .parse(JSON.parse(line.slice(ASSETS_LINE.length, -1)));
+}
+
+/** The same, of the version file that the upload wrote. */
+function readVersionFile(publisher: Publisher) {
+  return servedVersion(readFileSync(join(publisher.cwd, VERSION_FILE), "utf8"));
 }
 
 /**
@@ -381,16 +388,20 @@ async function markServedVersion(
   }
 }
 
+/** Makes the state folder with its `.gitignore`, when that is absent. */
+export function ignoreStateDir(cwd: string) {
+  const gitignore = join(cwd, STATE_DIR, ".gitignore");
+  if (existsSync(gitignore)) return;
+  mkdirSync(join(cwd, STATE_DIR), { recursive: true });
+  writeFileSync(gitignore, "*\n");
+}
+
 /**
  * Writes a file of the state folder, and the folder's `.gitignore` when it is absent. It writes a
  * temporary file and renames it, so a running `npx convex dev` never reads half a file.
  */
 export function writeStateFile(publisher: { cwd: string }, path: string, body: string) {
-  const gitignore = join(publisher.cwd, STATE_DIR, ".gitignore");
-  if (!existsSync(gitignore)) {
-    mkdirSync(join(publisher.cwd, STATE_DIR), { recursive: true });
-    writeFileSync(gitignore, "*\n");
-  }
+  ignoreStateDir(publisher.cwd);
   writeFileSync(join(publisher.cwd, `${path}.tmp`), body);
   renameSync(join(publisher.cwd, `${path}.tmp`), join(publisher.cwd, path));
 }

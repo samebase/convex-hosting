@@ -11,7 +11,7 @@ import * as Redacted from "effect/Redacted";
 import { afterEach, expect, onTestFinished, test, vi } from "vite-plus/test";
 import * as publishing from "../cli/upload.js";
 import { connect } from "./connection.js";
-import { vitePushStrategy } from "./assets.js";
+import { publish, type SiteAttributes } from "./site.js";
 import * as builder from "./vite.js";
 
 const url = "https://demo.convex.cloud";
@@ -37,7 +37,7 @@ function app() {
   const write = (path: string, data: string) => writeFileSync(join(rootDir, path), data);
   const hash = (options: builder.ViteOptions = {}, target = url) =>
     Effect.runPromise(
-      builder.inputKey(rootDir, target, options).pipe(Effect.provide(NodeServices.layer)),
+      builder.revisionOf(rootDir, target, options).pipe(Effect.provide(NodeServices.layer)),
     );
   return { hash, write, rootDir };
 }
@@ -211,15 +211,12 @@ test("a function uses the mount path, an inline query its id and the site its ca
   ]);
 });
 
-function deploy(rootDir: string, push: Effect.Effect<void> = Effect.die("Unexpected push")) {
+function deploy(rootDir: string, uploaded?: SiteAttributes["file"]) {
   return Effect.runPromise(
-    vitePushStrategy({})
-      .run(push, { deployment, rootDir })
-      .pipe(
-        Effect.scoped,
-        Effect.provide(fromToken(Redacted.make("stack"))),
-        Effect.provide(FetchHttpClient.layer),
-      ),
+    publish({ deployment, rootDir, options: {}, revision: "this", pushed: "" }, uploaded).pipe(
+      Effect.provide(fromToken(Redacted.make("stack"))),
+      Effect.provide(FetchHttpClient.layer),
+    ),
   );
 }
 
@@ -280,10 +277,10 @@ test("a failed mount lookup revokes the hosting key, which has no push or env pe
   expect(await new Response(calls[3][1].body).json()).toEqual({ id: name });
 });
 
-test.each(["install", "update", "failed push"])(
-  "%s closes each scoped hosting key before pushing and marks only a successful version",
+test.each(["not installed", "new revision", "pushed revision"])(
+  "%s: each scoped hosting key is closed, and only a pushed version is marked",
   async (scenario) => {
-    const { rootDir } = app();
+    const { rootDir, write } = app();
     const events: string[] = [];
     const request = vi.fn().mockResolvedValueOnce(Response.json({ deploymentUrl: url }));
     const names: string[] = [];
@@ -298,34 +295,34 @@ test.each(["install", "update", "failed push"])(
       return Response.json({});
     });
     vi.stubGlobal("fetch", request);
-    vi.spyOn(builder, "build").mockResolvedValue(join(rootDir, "dist"));
+    const build = vi.spyOn(builder, "build").mockResolvedValue(join(rootDir, "dist"));
+    const contents = publishing.versionFile({
+      format: 1,
+      versionId: "v1",
+      markToken: "token",
+      files: null,
+    });
     vi.spyOn(publishing, "upload").mockImplementation(async () => {
       events.push("upload");
-      return scenario === "update" ? undefined : "missing";
+      write(".convex-hosting/version.js", contents);
+      return scenario === "not installed" ? "missing" : undefined;
     });
-    vi.spyOn(publishing, "uploadAfterPush").mockImplementation(async () => {
-      events.push("upload installed");
-    });
-    vi.spyOn(publishing, "finish").mockImplementation(async (_, versionId) => {
-      events.push("finish");
+    vi.spyOn(publishing, "finish").mockImplementation(async (_, versionId, __, site) => {
+      events.push("finish " + site?.versionId);
       return { url, versionId };
     });
-    const push = Effect.sync(() => {
-      events.push("push");
-      if (scenario === "failed push" && events.includes("upload installed"))
-        throw new Error("push failed");
-    });
-    if (scenario === "failed push")
-      await expect(deploy(rootDir, push)).rejects.toThrow("push failed");
-    else await deploy(rootDir, push);
-    expect(events).toEqual([
-      "open",
-      "upload",
-      "close",
-      "push",
-      ...(scenario === "update" ? [] : ["open", "upload installed", "close", "push"]),
-      ...(scenario === "failed push" ? [] : ["open", "finish", "close"]),
-    ]);
+    const file = { revision: "this", contents };
+    if (scenario === "pushed revision") {
+      // The functions that import the file are pushed: nothing is built again.
+      expect(await deploy(rootDir, file)).toEqual({ file });
+      expect(build).not.toHaveBeenCalled();
+      expect(events).toEqual(["open", "finish v1", "close"]);
+    } else {
+      // An older revision is live: this one is uploaded, and marked by a later run.
+      const result = await deploy(rootDir, { revision: "older", contents: "" });
+      expect(result).toEqual(scenario === "not installed" ? {} : { file });
+      expect(events).toEqual(["open", "upload", "close"]);
+    }
     expect(new Set(names).size).toEqual(names.length);
   },
 );
