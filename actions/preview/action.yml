@@ -94,7 +94,7 @@ runs:
     # One comment per app and pull request: the header names the app's directory.
     - name: Comment the preview's links
       if: inputs.comment == 'true' && github.event.pull_request.number && steps.deploy.outputs.url
-      uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88 # v3.0.5
+      uses: marocchino/sticky-pull-request-comment@ce9fea08e4be7d9049893dc16adce10d344b6b2c # v4.0.0
       with:
         header: preview ${{ inputs.working-directory }}
         message: |
