@@ -51,12 +51,12 @@ function builtRevision(rootDir: string, inputs: string) {
  * bundled from this disk. A checkout without the build gets a new revision,
  * which builds the site before the functions are pushed.
  */
-export const revisionOf = Effect.fn(function* (rootDir: string, url: string, options: ViteOptions) {
-  const inputs = yield* inputsOf(rootDir, url, options);
-  return builtRevision(rootDir, inputs) ?? inputs + ":" + run;
-});
-
-const inputsOf = Effect.fn(function* (rootDir: string, url: string, options: ViteOptions) {
+export const revisionOf = Effect.fn(function* (
+  rootDir: string,
+  url: string,
+  options: ViteOptions,
+  dataRevision?: string,
+) {
   yield* Effect.sync(() => ignoreStateDir(rootDir));
   const project = yield* hashDirectory({ cwd: rootDir });
   const envFiles = yield* hashDirectory({
@@ -67,7 +67,7 @@ const inputsOf = Effect.fn(function* (rootDir: string, url: string, options: Vit
       lockfile: false,
     },
   });
-  return createHash("sha256")
+  const inputs = createHash("sha256")
     .update(
       JSON.stringify([
         project,
@@ -76,9 +76,12 @@ const inputsOf = Effect.fn(function* (rootDir: string, url: string, options: Vit
         options.component,
         options.htmlHandling,
         options.notFoundHandling,
+        // A reset backend at the same URL no longer has the uploaded files.
+        ...(dataRevision === undefined ? [] : [dataRevision]),
       ]),
     )
     .digest("hex");
+  return builtRevision(rootDir, inputs) ?? inputs + ":" + run;
 });
 
 export function build(cwd: string, url: string, signal: AbortSignal): Promise<string> {

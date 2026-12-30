@@ -35,9 +35,11 @@ function app() {
   for (const name of ["public", "convex", "dist", ".convex-hosting"])
     mkdirSync(join(rootDir, name));
   const write = (path: string, data: string) => writeFileSync(join(rootDir, path), data);
-  const hash = (options: builder.ViteOptions = {}, target = url) =>
+  const hash = (options: builder.ViteOptions = {}, target = url, dataRevision?: string) =>
     Effect.runPromise(
-      builder.revisionOf(rootDir, target, options).pipe(Effect.provide(NodeServices.layer)),
+      builder
+        .revisionOf(rootDir, target, options, dataRevision)
+        .pipe(Effect.provide(NodeServices.layer)),
     );
   return { hash, write, rootDir };
 }
@@ -49,6 +51,16 @@ test("routing, mount and deployment affect the Vite input key", async () => {
   expect(await hash({ htmlHandling: "none" })).not.toBe(initial);
   expect(await hash({ notFoundHandling: "single-page-application" })).not.toBe(initial);
   expect(await hash({}, "https://other.convex.cloud")).not.toBe(initial);
+});
+
+test("a reset backend needs a fresh upload even with the same URL and build on disk", async () => {
+  const { hash, rootDir, write } = app();
+  write(".gitignore", "/.convex-hosting/\n/dist/\n");
+  const target = "http://localhost:3210";
+  const before = await hash({}, target, "first");
+  builder.recordBuild(rootDir, before, join(rootDir, "dist"));
+  expect(await hash({}, target, "first")).toBe(before);
+  expect(await hash({}, target, "second")).not.toBe(before);
 });
 
 test("a checkout without the build of a revision gets a new revision", async () => {

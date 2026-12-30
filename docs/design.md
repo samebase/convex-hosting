@@ -215,13 +215,14 @@ before any push, because that push would remove the component that serves the si
 to a new component, install it in one deploy and switch to it in the next. The site runs again after
 each push and asks the new code to mark its version live. The site's revision is a hash of the
 project, the lockfile, Vite's env files, the client's variables and the options, plus a mark of the
-build on this disk. The functions can import the build, such as a server entry, so a checkout
+build on this disk. On a self-hosted backend, change `backend.dataRevision` when the data resets to
+upload the site again at the same URL. The functions can import a server entry, so a checkout
 without the build of a revision gets a new revision: the site is built, uploaded and pushed, even
 when nothing changed. A CI run from a clean checkout therefore always builds and pushes. An app
-without a `convex/` folder works too, with Alchemy #4244 at `d423787` or later. Its stack imports
-the routes before a build exists, so they pass `routeAll` a `site` function that imports the
-manifest and the server build at the first request. Run one publish at a time per checkout and per
-deployment. The version file belongs to one checkout and the storage belongs to one deployment.
+without a `convex/` folder works too. Its stack imports the routes before a build exists, so they
+pass `routeAll` a `site` function that imports the manifest and the server build at the first
+request. Run one publish at a time per checkout and per deployment. The version file belongs to one
+checkout and the storage belongs to one deployment.
 
 Install the adapter and the stack with the same physical copy of `effect`. When linking another
 checkout, two copies at the same version can still have separate stores for redacted credentials.

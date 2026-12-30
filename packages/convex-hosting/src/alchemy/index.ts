@@ -53,8 +53,13 @@ export const withVite =
     Effect.gen(function* () {
       const functions = yield* resource;
       const { deployment, backend, rootDir = initialCwd } = functions.Props;
-      const revision = Output.asOutput((deployment ?? backend).url).pipe(
-        Output.mapEffect((url) => revisionOf(rootDir, url, options).pipe(Effect.orDie)),
+      const revision = Output.all(
+        Output.asOutput((deployment ?? backend).url),
+        Output.asOutput(backend?.dataRevision),
+      ).pipe(
+        Output.mapEffect(([url, dataRevision]) =>
+          revisionOf(rootDir, url, options, dataRevision).pipe(Effect.orDie),
+        ),
       );
       const site = yield* Site(`${functions.LogicalId}Site`, {
         deployment: deployment && {
