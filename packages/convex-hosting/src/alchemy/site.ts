@@ -26,7 +26,8 @@ import {
   upload,
 } from "../cli/upload.js";
 import { AssetConfigSchema } from "../workers-sdk/packages/workers-shared/utils/types.js";
-import { connect } from "./connection.js";
+import type { Providers } from "./index.js";
+import { connect } from "../cli/connection.js";
 import { build, recordBuild, type ViteOptions } from "./vite.js";
 
 export interface SiteProps {
@@ -54,7 +55,7 @@ export interface SiteAttributes {
  * The Vite client of an app, uploaded through the hosting component of its
  * Convex functions. See `withVite`.
  */
-export type Site = Resource<"ConvexHosting.Site", SiteProps, SiteAttributes>;
+export type Site = Resource<"ConvexHosting.Site", SiteProps, SiteAttributes, never, Providers>;
 export const Site = Resource<Site>("ConvexHosting.Site");
 
 class PublishFailed extends Data.TaggedError("PublishFailed")<{ message: string }> {}
@@ -116,7 +117,7 @@ export const publish = Effect.fn(function* (
       });
   }
   const context = yield* Effect.context<HttpClient.HttpClient>();
-  const stage = <A>(run: (publisher: Publisher, siteUrl: () => Promise<string>) => Promise<A>) =>
+  const stage = <A>(run: (publisher: Publisher) => Promise<A>) =>
     Effect.gen(function* () {
       const key = deployment
         ? yield* hostingKey(deployment.deploymentName).pipe(Effect.mapError(failed))
@@ -124,18 +125,13 @@ export const publish = Effect.fn(function* (
           ? backend.adminKey
           : yield* new PublishFailed({ message: "The site has no credential." });
       return yield* Effect.tryPromise({
-        try: (signal) => {
-          const connection = connect(url, key, context, signal);
-          return run(
-            {
-              cwd,
-              component: (name) => connection.component(name),
-              log: (message) => console.error(message),
-              fetch: (input, init) => globalThis.fetch(input, { ...init, signal }),
-            },
-            () => connection.siteUrl(),
-          );
-        },
+        try: (signal) =>
+          run({
+            cwd,
+            ...connect(url, key, context, signal),
+            log: (message) => console.error(message),
+            fetch: (input, init) => globalThis.fetch(input, { ...init, signal }),
+          }),
         catch: failed,
       });
     }).pipe(Effect.scoped);
@@ -143,7 +139,7 @@ export const publish = Effect.fn(function* (
   // A push has carried this revision's version file: its code can mark the version live.
   if (uploaded?.revision === revision) {
     const site = servedVersion(uploaded.contents);
-    yield* stage((publisher, siteUrl) => finish(publisher, site.versionId, siteUrl, site));
+    yield* stage((publisher) => finish(publisher, site.versionId, site));
     return { file: uploaded };
   }
 

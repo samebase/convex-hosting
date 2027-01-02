@@ -79,6 +79,11 @@ It builds, uploads `dist/client`, pushes the functions with the server build, an
 never with a plain `npx convex deploy`: a plain push names the version of this checkout's last
 deploy, often another deployment's, and the site answers 404 until the next `convex-hosting deploy`.
 
+Your app's Convex CLI still generates code, runs its usual TypeScript checks, and pushes the
+functions. With a deploy key or self-hosted credentials, Hosting uses its bundled Distilled client
+to call the component directly. With a saved login or an anonymous local deployment, the Convex CLI
+handles those calls too.
+
 On a fresh clone, the first push of `npx convex dev` fails: `convex/http.ts` imports
 `.convex-hosting/version.js` and `dist/server/server.js`, which only a deploy writes.
 `npx convex dev` keeps running after that error, so the first run is two terminals, for a cloud,
@@ -156,11 +161,9 @@ routeAll({
 export const Site = Convex.http(router, { main: import.meta.url });
 ```
 
-This optional integration needs the app's Vite and the preview builds of
-[Alchemy #4244](https://github.com/alchemy-run/alchemy/pull/4244) and
-[Distilled #2803](https://github.com/alchemy-run/distilled/pull/2803) pinned in the workspace. The
-matching registry versions lack the required operations. The CLI and serving component work without
-those packages. See
+This optional integration uses the app's Vite and the Alchemy and Distilled builds pinned in the
+[workspace](https://github.com/samebase/convex-hosting/blob/main/pnpm-workspace.yaml). Standalone
+CLI users do not need to install Alchemy, Distilled, or Effect. See
 [the Alchemy integration](https://github.com/samebase/convex-hosting/blob/main/docs/design.md#alchemy-and-vite)
 for credentials, change detection, and deployment order.
 

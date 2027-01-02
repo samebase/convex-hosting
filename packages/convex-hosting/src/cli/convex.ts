@@ -74,134 +74,42 @@ export function readConvexEnv(cli: Cli): Record<string, string | undefined> {
   return { ...fromFile(".env"), ...fromFile(".env.local"), ...cli.env };
 }
 
-/** The deployment of a deploy: production by default, `--preview-name <name>`, or `--dev`. */
-export type Destination =
-  | { kind: "production" }
-  | { kind: "preview"; name: string }
-  | { kind: "dev" };
-
-/**
- * The deployment selector of a deploy's `npx convex run` calls. Production gets `--prod`, because
- * `npx convex deploy` goes to production by default while `npx convex run` goes to development; a
- * preview gets `--preview-name <name>`; the development deployment, which `npx convex run` picks
- * from `.env.local`, gets none. A deploy key in the environment wins over the selector. A
- * self-hosted deployment takes no selector.
- */
-export function deploymentSelector(cli: Cli, destination: Destination): string[] {
-  if (readConvexEnv(cli).CONVEX_SELF_HOSTED_URL) return [];
-  switch (destination.kind) {
-    case "production":
-      return ["--prod"];
-    case "preview":
-      return ["--preview-name", destination.name];
-    case "dev":
-      return [];
-    default:
-      return destination satisfies never;
-  }
-}
-
-/** The component instance and the deployment that every call of one command reaches. */
-type Target = { component: string; flags: string[] };
-
-/**
- * Probes whether the deployment has the component instance: `undefined` when it has it, and the
- * Convex CLI's output when it does not, which lists the components the deployment has. This probe
- * exists because a function run against a missing component answers a generic
- * `InternalServerError` ("Your request couldn't be completed"), while the Convex CLI's own
- * component lookup for `--inline-query` prints `Component path "<name>" was not found.` The probe
- * is an inline query that reads nothing. Any other failure is an error.
- */
-async function probeComponent(cli: Cli, target: Target): Promise<string | undefined> {
-  const { exitCode, stdout, stderr } = await cli.convex([
-    "run",
-    "--component",
-    target.component,
-    "--inline-query",
-    "null",
-    ...target.flags,
-  ]);
-  if (exitCode === 0) return undefined;
-  const output = `${stderr}\n${stdout}`.trim();
-  if (output.includes(`Component path "${target.component}" was not found.`)) return output;
-  throw new Error(stderr.trim() || stdout.trim() || `npx convex run exited with ${exitCode}.`);
-}
-
-/**
- * The site URL, as the deployment gives it to its own functions in `CONVEX_SITE_URL`: an inline
- * query at the app's root, with the deploy's selector. So it is right for every kind of deployment,
- * and it is the custom domain when the dashboard's "Override Environment Variables" sets one.
- */
-export async function siteUrl(cli: Cli, flags: string[]): Promise<string> {
-  const { exitCode, stdout, stderr } = await cli.convex([
-    "run",
-    "--inline-query",
-    "process.env.CONVEX_SITE_URL",
-    ...flags,
-  ]);
-  if (exitCode !== 0) {
-    throw new Error(stderr.trim() || stdout.trim() || `npx convex run exited with ${exitCode}.`);
-  }
-  return z.string().parse(JSON.parse(stdout));
-}
-
-/**
- * Evaluates `code` as an inline query in the component and reads its JSON result. An inline query
- * runs whatever release of this package the component's functions are, so the upload of a new
- * release reads with it before the push has installed the new functions.
- */
-async function runComponentQuery(cli: Cli, target: Target, code: string): Promise<unknown> {
-  const { exitCode, stdout, stderr } = await cli.convex([
-    "run",
-    "--component",
-    target.component,
-    "--inline-query",
-    code,
-    ...target.flags,
-  ]);
-  if (exitCode !== 0) {
-    throw new Error(
-      stderr.trim() || stdout.trim() || `npx convex run --inline-query exited with ${exitCode}.`,
-    );
-  }
-  return JSON.parse(stdout);
-}
-
-async function runComponent(
+/** Use the same CLI selector for every call. A failed request never changes the target. */
+export function loginConnection(
   cli: Cli,
-  target: Target,
-  functionName: string,
-  args: Record<string, unknown>,
-): Promise<unknown> {
-  const { exitCode, stdout, stderr } = await cli.convex([
-    "run",
-    "--component",
-    target.component,
-    functionName,
-    JSON.stringify(args),
-    ...target.flags,
-  ]);
-  if (exitCode !== 0) {
-    throw new Error(
-      stderr.trim() || stdout.trim() || `npx convex run ${functionName} exited with ${exitCode}.`,
-    );
+  flags: string[],
+): Pick<Publisher, "component" | "siteUrl"> {
+  async function run(args: string[]) {
+    const { exitCode, stdout, stderr } = await cli.convex(["run", ...args, ...flags]);
+    if (exitCode !== 0) {
+      throw new Error(stderr.trim() || stdout.trim() || `npx convex run exited with ${exitCode}.`);
+    }
+    return stdout.trim() === "" ? null : JSON.parse(stdout);
   }
-  return stdout.trim() === "" ? null : JSON.parse(stdout);
-}
 
-/** All lookups use the same deployment selector, including the lookup after the first push. */
-export function cliPublisher(cli: Cli, flags: string[]): Publisher {
   return {
-    cwd: cli.cwd,
-    log: cli.log,
-    fetch: cli.fetch,
-    async component(component) {
-      const target = { component, flags };
-      const missing = await probeComponent(cli, target);
-      if (missing !== undefined) return { missing };
+    siteUrl: async () =>
+      z.string().parse(await run(["--inline-query", "process.env.CONVEX_SITE_URL"])),
+    async component(name) {
+      const mount = ["--component", name];
+      // Only this specific diagnostic confirms that a first install is needed.
+      const { exitCode, stdout, stderr } = await cli.convex([
+        "run",
+        ...mount,
+        "--inline-query",
+        "null",
+        ...flags,
+      ]);
+      if (exitCode !== 0) {
+        const output = `${stderr}\n${stdout}`.trim();
+        if (output.includes(`Component path "${name}" was not found.`)) return { missing: output };
+        throw new Error(
+          stderr.trim() || stdout.trim() || `npx convex run exited with ${exitCode}.`,
+        );
+      }
       return {
-        run: (name, args) => runComponent(cli, target, name, args),
-        query: (body) => runComponentQuery(cli, target, body),
+        run: (path, args) => run([...mount, path, JSON.stringify(args)]),
+        query: (body) => run([...mount, "--inline-query", body]),
       };
     },
   };

@@ -10,7 +10,7 @@ import * as HttpClient from "effect/http/HttpClient";
 import * as Redacted from "effect/Redacted";
 import { afterEach, expect, onTestFinished, test, vi } from "vite-plus/test";
 import * as publishing from "../cli/upload.js";
-import { connect } from "./connection.js";
+import { connect } from "../cli/connection.js";
 import { publish, type SiteAttributes } from "./site.js";
 import * as builder from "./vite.js";
 
@@ -352,7 +352,7 @@ test.each([
       write(".convex-hosting/version.js", contents);
       return notInstalled ? "missing" : undefined;
     });
-    vi.spyOn(publishing, "finish").mockImplementation(async (_, versionId, __, site) => {
+    vi.spyOn(publishing, "finish").mockImplementation(async (_, versionId, site) => {
       events.push("finish " + site?.versionId);
       return { url, versionId };
     });

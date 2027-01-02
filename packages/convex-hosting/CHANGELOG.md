@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- With deploy keys or self-hosted credentials, the CLI now calls the component through Distilled and
+  shares the uploader with Alchemy. The project's Convex CLI still generates code, checks types, and
+  pushes functions. Project preview keys require an explicit `--preview-name`.
+- When `routeAll` receives `assets` directly, it checks the component name in new manifests during
+  deployment. A typo in `--component` now stops that push before it can replace the working site.
 - Alchemy stacks can publish a Vite client and its Convex functions together with
   `ConvexHosting.withVite()` from `@samebase/convex-hosting/alchemy`. The Alchemy peers are
   optional.

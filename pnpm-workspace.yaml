@@ -3,14 +3,16 @@ packages:
   - "examples/*"
 
 catalog:
-  # Alchemy main at edbddb6 lets a resource bind a file that the functions import.
-  "@alchemy.run/convex": "https://pkg.alchemy.run/@alchemy.run/convex/edbddb6"
-  # Distilled #2803 adds runFunction and runTestFunction. Replace with the first release that includes them.
-  "@distilled.cloud/convex": "https://pkg.distilled.cloud/@distilled.cloud/convex/-/9e0d136a7b2431bfd8b2cbdabca3fefeefe22b7e16fe129fd0c67bbe4d0f58cc.tgz"
+  # Alchemy main at c2c94b4 lets a resource bind a file that the functions import.
+  "@alchemy.run/convex": "https://pkg.alchemy.run/@alchemy.run/convex/c2c94b4"
+  "@alchemy.run/node-utils": "https://pkg.alchemy.run/@alchemy.run/node-utils/-/d641011dc7eb4fc50234c9de63aa46e0139692e5b2153ea40852b56a5d7119a9.tgz"
+  # Distilled main at 79aa705 includes the CLI management operations from #4336.
+  "@distilled.cloud/convex": "https://pkg.distilled.cloud/@distilled.cloud/convex/-/b23e9fa07cf38361c53c1c7b080c98547b49fdccae70cb6a9bd63f90d804f585.tgz"
+  "@distilled.cloud/core": "https://pkg.distilled.cloud/@distilled.cloud/core/-/2b7612dd7a7e67f1ae9964d150dad030d09bc3dd0152a2dd65a3e31a696ad908.tgz"
   "@convex-dev/auth": 2.0.0-beta.0
   "@convex-dev/react-query": 0.1.0
   "@edge-runtime/vm": 5.0.0
-  "@effect/platform-node": 4.2.0
+  "@effect/platform-node": 4.2.2
   "@tanstack/react-query": 5.104.2
   "@tanstack/react-router": 1.170.42
   "@tanstack/react-start": 1.168.61
@@ -18,9 +20,10 @@ catalog:
   "@types/react": 19.3.0
   "@types/react-dom": 19.3.0
   "@vitejs/plugin-react": 6.1.2
-  alchemy: 2.0.0-beta.88
+  alchemy: "https://pkg.alchemy.run/alchemy/-/f358e6eda24c4b66cb512f337824c5ca3533858bddfaca51589bfd3739e4ae7a.tgz"
   convex: 1.51.2
-  effect: 4.2.0
+  effect: 4.2.2
+  esbuild: 0.28.1
   ignore: 7.0.12
   mime: 4.1.1
   convex-test: 0.0.61
@@ -36,12 +39,12 @@ catalog:
 
 # Vite+ ships Vite and Vitest. Every package that asks for them gets the Vite+ builds.
 overrides:
-  # Use the pinned SDK directly. The preview tarball also declares preview URLs.
+  # Pin the preview builds directly above. pnpm blocks nested URL dependencies.
   "@alchemy.run/convex>@distilled.cloud/convex": "-"
-  "@alchemy.run/convex>@distilled.cloud/core": 1.0.0-rc.23
+  "@alchemy.run/convex>@distilled.cloud/core": "-"
+  "@distilled.cloud/convex>@distilled.cloud/core": "-"
   "@alchemy.run/convex>alchemy": 2.0.0-beta.88
-  # Keep the preview on the registry version of core. No nested URL dependencies.
-  "@distilled.cloud/convex>@distilled.cloud/core": 1.0.0-rc.23
+  "alchemy>@alchemy.run/node-utils": "-"
   # GHSA-rfgr-cjwv-66j6: Babel still asks for semver 6.
   "semver@6": 6.3.2
   ws: 8.23.4

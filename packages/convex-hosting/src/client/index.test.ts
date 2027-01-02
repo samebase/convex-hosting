@@ -1,12 +1,12 @@
 /// <reference types="vite-plus/client" />
 import { convexTest } from "convex-test";
-import { anyApi, httpRouter, ROUTABLE_HTTP_METHODS } from "convex/server";
+import { anyApi, componentsGeneric, httpRouter, ROUTABLE_HTTP_METHODS } from "convex/server";
 import { afterEach, describe, expect, test, vi } from "vite-plus/test";
 import { siteConfig } from "../cli/site-config.js";
 import type { Config } from "../component/lib.js";
 import { internal } from "../component/_generated/api.js";
 import schema from "../component/schema.js";
-import { routeAll } from "./index.js";
+import { routeAll, type RouteAllOptions } from "./index.js";
 import { buildAssetFiles } from "../cli/manifest.js";
 import { MARK_HEADER, type Assets } from "./manifest.js";
 
@@ -105,6 +105,23 @@ afterEach(() => {
 });
 
 describe("routeAll", () => {
+  test("rejects a placeholder for the wrong mount before it can replace the live site", () => {
+    const component = componentsGeneric().files as unknown as RouteAllOptions["component"];
+    const route = (name: string) =>
+      routeAll({
+        http: httpRouter(),
+        component,
+        assets: {
+          component: name,
+          format: 1,
+          versionId: "v2",
+          markToken: "placeholder",
+          files: null,
+        },
+      });
+    expect(() => route("file")).toThrow("does not match the component");
+    expect(() => route("files")).not.toThrow();
+  });
   test("routes the action for every method Convex routes, at every path, and returns it", async () => {
     const { assets } = await setup();
     const http = httpRouter();

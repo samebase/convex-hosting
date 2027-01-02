@@ -32,12 +32,14 @@ export const providers = () =>
   );
 
 /** What the functions import until the site is uploaded: it serves nothing. */
-const NOT_UPLOADED = versionFile({
-  format: ASSETS_FORMAT,
-  versionId: "not-uploaded",
-  markToken: "not-uploaded",
-  files: null,
-});
+const placeholder = (component = "hosting") =>
+  versionFile({
+    component,
+    format: ASSETS_FORMAT,
+    versionId: "not-uploaded",
+    markToken: "not-uploaded",
+    files: null,
+  });
 
 /**
  * Publish the Vite client alongside the Convex functions that serve it. The
@@ -74,7 +76,7 @@ export const withVite =
       });
       yield* functions.bind("Site", {
         path: VERSION_FILE,
-        placeholder: NOT_UPLOADED,
+        placeholder: placeholder(options.component),
         revision,
         made: site.file,
       });

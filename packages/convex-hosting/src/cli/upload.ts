@@ -66,6 +66,7 @@ export interface Publisher {
   cwd: string;
   log: (message: string) => void;
   fetch: typeof fetch;
+  siteUrl(): Promise<string>;
   /** Only a confirmed missing mount permits a bootstrap push. Reject other failures. */
   component(name: string): Promise<HostingComponent | { missing: string }>;
 }
@@ -100,12 +101,11 @@ export async function uploadAndPush(
 export async function finish(
   publisher: Publisher,
   versionId: string,
-  siteUrl: () => Promise<string>,
   site: Pick<Assets, "versionId" | "markToken"> = readVersionFile(publisher),
 ) {
   let url: string;
   try {
-    url = await siteUrl();
+    url = await publisher.siteUrl();
   } catch (error) {
     // The push landed; only the report failed. Say so, because the site changed.
     const message = error instanceof Error ? error.message : String(error);
@@ -151,7 +151,13 @@ export async function upload(
   const markToken = randomUUID();
   const component = await publisher.component(options.component);
   if ("missing" in component) {
-    writeVersionFile(publisher, { format: ASSETS_FORMAT, versionId, markToken, files: null });
+    writeVersionFile(publisher, {
+      format: ASSETS_FORMAT,
+      versionId,
+      markToken,
+      component: options.component,
+      files: null,
+    });
     return component.missing;
   }
 
@@ -253,7 +259,13 @@ export async function upload(
   }
   await runComponent(component, internal.lib.finishVersion, { versionId }, z.null());
   const files = await assetFiles(component, versionId, config, entries);
-  writeVersionFile(publisher, { format: ASSETS_FORMAT, versionId, markToken, files });
+  writeVersionFile(publisher, {
+    format: ASSETS_FORMAT,
+    versionId,
+    markToken,
+    component: options.component,
+    files,
+  });
   publisher.log(`Uploaded version ${versionId} and wrote ${VERSION_FILE}.`);
   return undefined;
 }

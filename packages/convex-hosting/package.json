@@ -48,7 +48,7 @@
     }
   },
   "scripts": {
-    "build": "tsc --build ./tsconfig.build.json --force && node scripts/copy-declarations.ts",
+    "build": "tsc --build ./tsconfig.build.json --force && node scripts/build.ts",
     "build:codegen": "convex codegen --component-dir ./src/component && pnpm run build",
     "prepare": "pnpm run build",
     "prepack": "node -e \"const f=require('node:fs');f.copyFileSync('../../README.md','README.md');f.copyFileSync('../../NOTICE','NOTICE');f.copyFileSync('src/workers-sdk/LICENSE-MIT','LICENSE-MIT');f.copyFileSync('src/workers-sdk/LICENSE-APACHE','LICENSE-APACHE')\"",
@@ -61,13 +61,16 @@
   },
   "devDependencies": {
     "@alchemy.run/convex": "catalog:",
+    "@alchemy.run/node-utils": "catalog:",
     "@distilled.cloud/convex": "catalog:",
+    "@distilled.cloud/core": "catalog:",
     "@effect/platform-node": "catalog:",
     "@types/node": "catalog:",
     "alchemy": "catalog:",
     "convex": "catalog:",
     "convex-test": "catalog:",
     "effect": "catalog:",
+    "esbuild": "catalog:",
     "fast-check": "catalog:",
     "typescript": "catalog:",
     "undici": "catalog:",
@@ -75,10 +78,10 @@
   },
   "peerDependencies": {
     "@alchemy.run/convex": "2.0.0-beta.88",
-    "@distilled.cloud/convex": "1.0.0-rc.23",
+    "@distilled.cloud/convex": "1.0.0-rc.23 || 1.0.0-rc.25",
     "alchemy": "2.0.0-beta.88",
     "convex": "^1.46.0",
-    "effect": "4.2.0"
+    "effect": "~4.2.0"
   },
   "peerDependenciesMeta": {
     "@alchemy.run/convex": {

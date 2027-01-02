@@ -1,5 +1,7 @@
 import "./runtime.js";
 import {
+  componentsGeneric,
+  getFunctionAddress,
   httpActionGeneric,
   ROUTABLE_HTTP_METHODS,
   type HttpRouter,
@@ -114,6 +116,16 @@ function serveSite(options: RouteAllOptions): PublicHttpAction {
  * component's prefix registers them with `http.route({ path, method, handler })`.
  */
 export function routeAll(options: RouteAllOptions): PublicHttpAction {
+  if ("assets" in options && options.assets.component !== undefined) {
+    const requested = componentsGeneric()[options.assets.component];
+    if (
+      getFunctionAddress(requested).reference !== getFunctionAddress(options.component).reference
+    ) {
+      throw new Error(
+        "The requested Hosting component does not match the component passed to routeAll.",
+      );
+    }
+  }
   const action = serveSite(options);
   for (const method of ROUTABLE_HTTP_METHODS) {
     options.http.route({ pathPrefix: "/", method, handler: action });

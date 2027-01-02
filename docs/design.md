@@ -54,18 +54,19 @@ workflows queue them, with one `concurrency` group per deployment.
 convex-hosting deploy --build "<command>" --dist <dir> [--dev | --preview-name <name>] [--html-handling ...] [--not-found-handling ...] [--component <name>]
 ```
 
-One command for every target. Without a flag, production: `npx convex deploy` pushes there by
-default, and every `npx convex run` of the deploy gets `--prod`, because `run` goes to development
-by default. `--preview-name <name>`, the Convex CLI's own flag name, is passed to both commands as
-is. `--dev`: the development deployment this checkout is bound to, the one `npx convex dev` and
-`npx convex run` pick from `.env.local`; no selector is passed, and the push is
-`npx convex run --push` (which pushes the whole `convex/` like `npx convex dev --once` does,
-typecheck included, and works whether or not `npx convex dev` is running). A deploy key in the
-environment (`CONVEX_DEPLOY_KEY` or its alias `CONVEX_DEPLOYMENT_TOKEN`) wins over the selector in
-both commands, the same way. A self-hosted deployment (`CONVEX_SELF_HOSTED_URL`) takes no selector.
-The CLI parses no credential. `--component <name>` names the component instance, `hosting` by
-default. The name is Convex's own `app.use(hosting, { name })` option, so the CLI must match it;
-Bristol's production used it while hosting 0.3 and 0.4 ran side by side under two names.
+Hosting runs the project's Convex CLI for every code push. Production and named previews use
+`convex deploy --cmd`. Development uses `convex run --push` so a local `convex dev` can keep
+running. Both keep Convex's own code generation, bundling, and default `--typecheck try` behavior.
+Convex can skip a check when TypeScript is unavailable. The esbuild step in this package's build
+only packages the Hosting CLI and its private dependencies.
+
+The credential selects how the uploader calls the component. With a fixed key, Distilled asks Convex
+for the deployment URL. A project key selects production. A project preview key requires
+`--preview-name` and authorizes that preview after Convex creates or reuses it. A self-hosted
+backend uses its configured URL and admin key. For saved logins and anonymous deployments,
+`convex run` handles the calls with `--prod`, `--preview-name <name>`, or no flag for development. A
+failed call stops the upload. The publisher never retries using different credentials. `--component`
+must match the name passed to `app.use`, which defaults to `hosting`.
 
 1. The CLI chooses a random version id.
 2. Production and preview: it runs
@@ -80,11 +81,9 @@ Bristol's production used it while hosting 0.3 and 0.4 ran side by side under tw
       that serves a file could not answer more than Convex's 100 MiB response limit anyway), and
       more than 100,000 files, Cloudflare's limit per Worker version on its Paid plan; reads
       `_headers` and `_redirects` with Cloudflare's parsers into the version's config;
-   2. stores the config as one file through an upload URL, because `npx convex run` passes arguments
-      on the command line, which the operating system limits, and a `_redirects` file can be large;
-      (`npx convex run` stays the transport because it handles every way a deployment is selected:
-      login, deploy keys, previews by name;) then calls `createVersion` with the config's storage
-      id, which creates the version in state `uploading`;
+   2. stores the config as one file through an upload URL so even large rules fit in a single call
+      to `createVersion`. The call takes the storage id and creates the version in state
+      `uploading`;
    3. asks `knownFiles` which of its hashes already have a stored file, from any version's entries,
       in batches that fit a command line;
    4. uploads the other files a few at a time, then sends every entry complete, with its storage id
@@ -94,14 +93,13 @@ Bristol's production used it while hosting 0.3 and 0.4 ran side by side under tw
    5. calls `finishVersion`, which puts the version in state `ready`. The CLI calls it only after
       every batch succeeded; a crashed upload leaves an `uploading` version, and a retry reuses
       every file the crashed run recorded, through step 3;
-   6. reads the storage URL of every entry, with the deployment's `CONVEX_CLOUD_URL`, through inline
-      queries in the component (`npx convex run --component <name> --inline-query`), which run
-      whatever release of this package the component is, so an upgrade's upload works before its
-      push installs the new functions; then writes `.convex-hosting/version.js` with the version's
-      `assets`: the id, a random mark token, and the files (see Serve), in the CLI's state folder at
-      the project root, like Wrangler's `.wrangler/`. It writes a temporary file and renames it, so
-      a running `npx convex dev` never reads half of it; the folder carries its own `.gitignore`, so
-      nothing of it reaches git and no tool writes into `convex/`. The file is a build artifact that
+   6. reads the storage URL of every entry and the deployment's `CONVEX_CLOUD_URL` through inline
+      queries. These work against the currently installed component before the push installs the new
+      version. The uploader writes the component name, version id, random mark token, and files to
+      `.convex-hosting/version.js` under `assets` in the CLI's state folder at the project root,
+      like Wrangler's `.wrangler/`. It writes a temporary file and renames it, so a running
+      `npx convex dev` never reads half of it; the folder carries its own `.gitignore`, so nothing
+      of it reaches git and no tool writes into `convex/`. The file is a build artifact that
       `http.ts` imports, as a server-rendered app's `http.ts` already imports its server build; the
       package ships the declaration of that module (an ambient wildcard module in a script `.d.ts`
       that the package's types entry references), so a fresh clone typechecks with nothing added.
@@ -117,28 +115,25 @@ that answers calls `markLive` for its own version and answers the result. A fail
 from other code, is reported, and the deploy succeeds: nothing is deleted until a later version is
 marked, so the cost is old files kept until the next deploy.
 
-**The site URL.** When the push, and on a first install the upload and the push after it, have
-ended, the CLI asks the deployment for its site URL:
-`npx convex run --inline-query process.env.CONVEX_SITE_URL`, with the selector of its other calls,
-which needs only the permission of the first-install probe. It prints the URL and, when
-`GITHUB_OUTPUT` is set, appends `url=<site URL>` to that file, so a workflow step reads it as a step
-output. The value is the one the deployment gives its own functions, so it is right for every kind
-of deployment (production, a preview, development, local, self-hosted) and is the custom domain when
-the dashboard's "Override Environment Variables" sets one; the CLI never builds it from a deployment
-name.
+**The site URL.** After the final push, Distilled calls `getCanonicalUrls`. For deployments selected
+through a login or an anonymous local session, the CLI reads `process.env.CONVEX_SITE_URL` with an
+inline query. Both use the deployment's own address, including a custom domain. Hosting prints the
+site URL and appends `url=<site URL>` to `GITHUB_OUTPUT` when set.
 
-**First install.** The component's functions exist only after a push, and a new preview deployment
-exists only once `npx convex deploy` has created it, which happens before it runs the command. So
-the upload decides. Its first call is a probe, `npx convex run --component <name> --inline-query`,
-because that path of the Convex CLI looks the component up before it runs anything and prints the
-exact message `Component path "<name>" was not found.` when the deployment does not have it (a
-function run against a missing component answers only a generic server error, which must not count).
-On that exact message, the production and preview upload writes a version file without files and a
-marker file in `.convex-hosting/` and exits without uploading, so the push that follows installs the
-component; `deploy` sees the marker after `npx convex deploy` returns, runs the upload then, and
-pushes again with `npx convex deploy`. For `--dev`, in one process, it writes the version file,
-pushes, uploads, and pushes again. Until the second push, the site answers 404 naming the version
-(see Serve). Once per deployment.
+**First install.** Distilled lists installed components. Only a successful list with no active mount
+at the requested path permits an installation push. With a saved login or anonymous deployment, the
+equivalent signal is Convex's exact `Component path "<name>" was not found.` diagnostic. Other
+errors stop the deploy.
+
+When the component is missing, Hosting writes a manifest with no files. In production and previews,
+it also writes a marker so the parent command knows to continue after `convex deploy` returns. The
+first push installs the component. Hosting then uploads the files and pushes the populated manifest.
+Until the second push, the new site answers 404. Updates take one push.
+
+When `routeAll` receives `assets` directly, it checks that the component in the manifest matches the
+route's mount as Convex evaluates the module. This catches a mistyped `--component` before an empty
+manifest can replace a working site. Older manifests have no name to check. A lazy `site` callback
+loads its assets at request time, so this check cannot protect that form during the push.
 
 **The development loop.** Local work uses Vite's dev server, with hot reload, against the
 development deployment's URL, while `npx convex dev` pushes function changes, as in any Convex app.
@@ -269,9 +264,9 @@ disk until a later deploy. If the install succeeded, retrying uses the installed
 the mount name can also trigger installation. The empty manifest serves no files until the final
 push succeeds.
 
-Until releases include the new operations, use the workspace previews of
-[Alchemy #4244](https://github.com/alchemy-run/alchemy/pull/4244) and
-[Distilled #2803](https://github.com/alchemy-run/distilled/pull/2803).
+The workspace pins Alchemy and Distilled builds from main, including the CLI operations from
+[Distilled #4336](https://github.com/alchemy-run/distilled/pull/4336). Use matching packages in the
+stack and the adapter so they share a single Alchemy runtime.
 
 ## Serve
 
@@ -366,7 +361,7 @@ request, with another token or none, calls no function.
 
 `markLive` is the component's only public function, because `serveSite` runs in the app and an app
 can call only a component's public functions; clients cannot call it at all. The CLI calls the other
-functions, which are internal, with `npx convex run --component`.
+functions through Distilled or the project's logged-in Convex CLI.
 
 The two callbacks that Cloudflare's code takes map to the site's manifest: `exists(path)` finds the
 path's entry and returns its ETag, the content hash, as on Cloudflare; `getByETag` returns the

@@ -36,7 +36,7 @@ function fixture(installed: boolean) {
     return Response.json({ storageId: "stored" });
   });
 
-  const deployment: Publisher & { push(): Promise<void>; siteUrl(): Promise<string> } = {
+  const deployment: Publisher & { push(): Promise<void> } = {
     cwd,
     log: (text) => logs.push(text),
     fetch: globalThis.fetch,
@@ -81,7 +81,7 @@ function fixture(installed: boolean) {
       versionId,
       () => deployment.push(),
     );
-    return finish(deployment, versionId, () => deployment.siteUrl());
+    return finish(deployment, versionId);
   };
   return { cwd, deployment, events, pushes, logs, run };
 }
@@ -94,6 +94,7 @@ test.each([false, true])(
     expect(result.url).toBe(site);
     expect(pushes.map((a) => a.files !== null)).toEqual(installed ? [true] : [false, true]);
     expect(pushes.every((a) => a.versionId === result.versionId)).toBe(true);
+    expect(pushes.every((a) => a.component === "assets")).toBe(true);
     expect(pushes[pushes.length - 1]?.files?.config).toMatchObject({
       html_handling: "none",
       not_found_handling: "single-page-application",

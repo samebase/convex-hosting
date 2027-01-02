@@ -4,14 +4,8 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { AssetConfigSchema } from "../workers-sdk/packages/workers-shared/utils/types.js";
-import {
-  deploymentSelector,
-  readConvexEnv,
-  siteUrl,
-  cliPublisher,
-  type Cli,
-  type Destination,
-} from "./convex.js";
+import type { Cli } from "./convex.js";
+import { selectDeployment, type Deployment, type Destination } from "./deployment.js";
 import {
   STATE_DIR,
   finish,
@@ -141,51 +135,14 @@ function quote(arg: string): string {
  * `$GITHUB_OUTPUT`, for the next step of a GitHub Actions job.
  */
 async function deploy(cli: Cli, options: Options, build: string | undefined) {
-  // A deploy key wins over every selector in the Convex CLI, so a production key in the environment
-  // would send --dev or --preview-name to production, with a frontend built for development.
-  const env = readConvexEnv(cli);
-  // As the Convex CLI reads them: the first variable set decides, and its value may be the
-  // sentinel that means no key.
-  const set = env.CONVEX_DEPLOY_KEY || env.CONVEX_DEPLOYMENT_TOKEN;
-  const key = set === "<ignore_deploy_key>" ? undefined : set;
-  if (key && options.destination.kind === "dev") {
-    throw new Error(
-      "--dev deploys to this checkout's development deployment, and a deploy key in " +
-        "CONVEX_DEPLOY_KEY or CONVEX_DEPLOYMENT_TOKEN would send it to the key's deployment. Unset the key.",
-    );
-  }
-  if (key && options.destination.kind === "preview" && !key.startsWith("preview:")) {
-    // Never echo the key: a legacy key has no prefix, so any part of it is the secret.
-    const kind = key.startsWith("prod:")
-      ? "a production key"
-      : key.startsWith("dev:")
-        ? "a development key"
-        : "not a preview key";
-    throw new Error(`--preview-name needs a preview deploy key; the key set is ${kind}.`);
-  }
-  // Without a key, only a login with the project in CONVEX_DEPLOYMENT selects a preview. With
-  // neither, `npx convex deploy` fails with "No CONVEX_DEPLOYMENT set", which does not name the key.
-  if (
-    !key &&
-    options.destination.kind === "preview" &&
-    !env.CONVEX_DEPLOYMENT &&
-    !env.CONVEX_SELF_HOSTED_URL
-  ) {
-    throw new Error(
-      "--preview-name needs the project's preview deploy key in CONVEX_DEPLOY_KEY (in CI, from a " +
-        "secret such as CONVEX_PREVIEW_DEPLOY_KEY), or a login with the project in " +
-        "CONVEX_DEPLOYMENT; neither is set.",
-    );
-  }
-  const flags = deploymentSelector(cli, options.destination);
+  const target = selectDeployment(cli, options.destination);
   const versionId = randomUUID();
   if (options.destination.kind === "dev") {
-    await deployDev(cli, options, flags, versionId, build);
+    await deployDev(cli, options, target, versionId, build);
   } else {
-    await deployWithConvexDeploy(cli, options, flags, versionId, build);
+    await deployWithConvexDeploy(cli, options, target, versionId, build);
   }
-
-  const { url } = await finish(cliPublisher(cli, flags), versionId, () => siteUrl(cli, flags));
+  const { url } = await finish(target, versionId);
   if (cli.env.GITHUB_OUTPUT) appendFileSync(cli.env.GITHUB_OUTPUT, `url=${url}\n`);
 }
 
@@ -200,7 +157,7 @@ async function deploy(cli: Cli, options: Options, build: string | undefined) {
 async function deployDev(
   cli: Cli,
   options: Options,
-  flags: string[],
+  target: Deployment,
   versionId: string,
   build: string | undefined,
 ) {
@@ -209,7 +166,7 @@ async function deployDev(
     if (buildExitCode !== 0) throw new Error(`The build failed with exit code ${buildExitCode}.`);
   }
 
-  await uploadAndPush(cliPublisher(cli, flags), options, versionId, () => pushDev(cli));
+  await uploadAndPush(target, options, versionId, () => pushDev(cli));
 }
 
 async function pushDev(cli: Cli) {
@@ -224,16 +181,12 @@ async function pushDev(cli: Cli) {
 async function deployWithConvexDeploy(
   cli: Cli,
   options: Options,
-  flags: string[],
+  target: Deployment,
   versionId: string,
   build: string | undefined,
 ) {
   const marker = join(cli.cwd, FIRST_INSTALL_MARKER);
   rmSync(marker, { force: true });
-  // `npx convex deploy` goes to production by default and has no `--prod` flag.
-  const deployFlags = flags.filter((flag) => flag !== "--prod");
-  const previewFlags =
-    options.destination.kind === "preview" ? ["--preview-name", options.destination.name] : [];
   const innerUpload = [
     process.execPath,
     fileURLToPath(new URL("./index.js", import.meta.url)),
@@ -248,7 +201,7 @@ async function deployWithConvexDeploy(
     options.not_found_handling,
     "--component",
     options.component,
-    ...previewFlags,
+    ...target.flags,
   ]
     .map(quote)
     .join(" ");
@@ -258,22 +211,22 @@ async function deployWithConvexDeploy(
     "deploy",
     "--cmd",
     build === undefined ? innerUpload : `${build} && ${innerUpload}`,
-    ...deployFlags,
+    ...target.flags,
   ]);
   const firstInstall = existsSync(marker);
   rmSync(marker, { force: true });
   if (exitCode !== 0) throw new Error(`npx convex deploy failed with exit code ${exitCode}.`);
   if (firstInstall) {
-    await uploadAfterPush(cliPublisher(cli, flags), options, versionId);
-    const again = await cli.convexInherited(["deploy", ...deployFlags]);
+    await uploadAfterPush(target, options, versionId);
+    const again = await cli.convexInherited(["deploy", ...target.flags]);
     if (again !== 0) throw new Error(`npx convex deploy failed with exit code ${again}.`);
   }
 }
 
 /** The upload inside `npx convex deploy --cmd`. On a first install, `deploy` uploads after the push. */
 async function uploadInsideDeploy(cli: Cli, options: Options, versionId: string) {
-  const flags = deploymentSelector(cli, options.destination);
-  if ((await upload(cliPublisher(cli, flags), options, versionId)) !== undefined) {
+  const publisher = selectDeployment(cli, options.destination);
+  if ((await upload(publisher, options, versionId)) !== undefined) {
     writeStateFile(cli, FIRST_INSTALL_MARKER, "");
     cli.log(notInstalledYet(options.component));
   }
