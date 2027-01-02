@@ -13,9 +13,18 @@ Nothing is deleted but at a deploy's mark.
 `deploy` goes to production. `--preview-name <name>` sends it to that preview (with a login or a
 project's preview deploy key; always pass the name with that key), and `--dev` to the development
 deployment (see [Development](./development.md)). A deploy key in `CONVEX_DEPLOY_KEY` or
-`CONVEX_DEPLOYMENT_TOKEN` (from the environment or `.env.local`) selects its own deployment for a
-plain `deploy`, and so does `CONVEX_SELF_HOSTED_URL` for a self-hosted deployment; `--dev` refuses a
-key, and `--preview-name` accepts only a preview key, so a production key cannot redirect either.
+`CONVEX_DEPLOYMENT_TOKEN` selects its own deployment for a plain `deploy`. A project key selects
+production. `--dev` refuses deploy keys. For `--preview-name` use a project preview key, as a key
+for one fixed deployment cannot select a preview by name.
+
+For a self-hosted deployment, set `CONVEX_SELF_HOSTED_URL` and `CONVEX_SELF_HOSTED_ADMIN_KEY`, unset
+`CONVEX_DEPLOYMENT` and any deploy keys, and omit the preview selector. All calls go to the
+configured backend. The CLI reads the process environment first, then `.env.local`, then `.env`.
+
+Hosting uses Distilled for component calls with explicit keys. Saved logins and anonymous local
+deployments use `convex run`. In both cases the app's Convex CLI handles code generation, type
+checking, and the push. Hosting leaves Convex's default `--typecheck try` in place. If a type check
+must always run, include it in your build or CI checks.
 
 The first deploy to a deployment pushes the component, uploads the files, and pushes again. Until
 the second push, the site answers 404 naming the version.
@@ -79,15 +88,13 @@ Worker version on its Paid plan.
   pull requests, keep the production key in an environment instead (see
   [The production key in an environment](#the-production-key-in-an-environment)).
 
-- **A tool that runs `convex deploy` itself**, such as Alchemy's `Convex.Code`, has no place for the
-  upload, which must happen between the build and the push. Run `convex-hosting deploy` in place of
-  that tool's push step, with the deploy key in `CONVEX_DEPLOY_KEY`.
+- **Alchemy stacks** can use [`ConvexHosting.withVite()`](./design.md#alchemy-and-vite). Alchemy
+  pushes the functions itself. Run your project's code generation and type checks separately in CI.
 - **A deploy key limited to some actions** needs `deployment:deploy`,
   `deployment:functions:runInternalQueries`, `deployment:functions:runInternalMutations`,
   `deployment:functions:runInternalActions` (the upload calls one internal action),
-  `deployment:functions:runTestQuery` (the first-install check and the site URL are inline queries),
-  and `deployment:data:view` (`npx convex run`, which the upload uses for the internal functions, is
-  refused without it).
+  `deployment:functions:runTestQuery` (the upload reads storage URLs with an inline query), and
+  `deployment:data:view` (the publisher lists installed components).
 - **Checks that must stop a release** run before `convex-hosting deploy`, because its push switches
   the site. Checks that need the new functions run after it.
 - **A step that needs the site URL** reads it from the deploy step: when `GITHUB_OUTPUT` is set,

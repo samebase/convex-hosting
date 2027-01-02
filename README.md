@@ -79,6 +79,11 @@ It builds, uploads `dist/client`, pushes the functions with the server build, an
 never with a plain `npx convex deploy`: a plain push names the version of this checkout's last
 deploy, often another deployment's, and the site answers 404 until the next `convex-hosting deploy`.
 
+Your app's Convex CLI still generates code, runs its usual TypeScript checks, and pushes the
+functions. With a deploy key or self-hosted credentials, Hosting uses its bundled Distilled client
+to call the component directly. With a saved login or an anonymous local deployment, the Convex CLI
+handles those calls too.
+
 On a fresh clone, the first push of `npx convex dev` fails: `convex/http.ts` imports
 `.convex-hosting/version.js` and `dist/server/server.js`, which only a deploy writes.
 `npx convex dev` keeps running after that error, so the first run is two terminals, for a cloud,
@@ -113,6 +118,54 @@ all. A single-page app adds `--not-found-handling single-page-application`. The
 [tanstack-spa](https://github.com/samebase/convex-hosting/tree/main/examples/tanstack-spa) and
 [hello-world-assets-only](https://github.com/samebase/convex-hosting/tree/main/examples/hello-world-assets-only)
 examples are such sites.
+
+## Alchemy and Vite
+
+Attach the Vite build to the functions that serve the app. Keep the usual component mount and
+`routeAll` in the app. The stack adds `ConvexHosting.providers()` to `Convex.providers()`.
+
+```ts
+import * as Convex from "@alchemy.run/convex";
+import * as ConvexHosting from "@samebase/convex-hosting/alchemy";
+import * as Layer from "effect/Layer";
+
+const providers = Layer.mergeAll(Convex.providers(), ConvexHosting.providers());
+
+function* publishApp(deployment: Convex.Deployment) {
+  yield* Convex.Functions("Backend", {
+    deployment,
+    rootDir: ".",
+  }).pipe(
+    ConvexHosting.withVite({
+      htmlHandling: "none",
+      notFoundHandling: "single-page-application",
+    }),
+  );
+}
+```
+
+The build receives `VITE_CONVEX_URL` for the selected deployment. Vite supplies the client output
+directory. Exclude it and `/.convex-hosting/` in the project root's `.gitignore`. A fresh install
+pushes once to install the component, then again with the uploaded files. Updates push once.
+
+Without a `convex/` folder, mount the component with `Convex.Component` and load the generated files
+at the first request, because the stack imports your routes before the first build:
+
+```ts
+const router = httpRouter();
+routeAll({
+  http: router,
+  component: Hosting.api,
+  site: async () => ({ assets: (await import("../.convex-hosting/version.js")).assets }),
+});
+export const Site = Convex.http(router, { main: import.meta.url });
+```
+
+This optional integration uses the app's Vite and the Alchemy and Distilled builds pinned in the
+[workspace](https://github.com/samebase/convex-hosting/blob/main/pnpm-workspace.yaml). Standalone
+CLI users do not need to install Alchemy, Distilled, or Effect. See
+[the Alchemy integration](https://github.com/samebase/convex-hosting/blob/main/docs/design.md#alchemy-and-vite)
+for credentials, change detection, and deployment order.
 
 ## Examples
 

@@ -29,6 +29,8 @@ export const MARK_PATH = "/.convex-hosting/mark";
 export type Assets = {
   /** `ASSETS_FORMAT` of the release that wrote it. */
   format: number;
+  /** Older manifests omit the component name. */
+  component?: string;
   versionId: string;
   /**
    * The CLI sends it after the push, so that only the CLI makes the served code mark its version

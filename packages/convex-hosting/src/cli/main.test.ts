@@ -13,7 +13,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, expect, test } from "vite-plus/test";
 import { manifestLookup, MARK_HEADER, MARK_PATH, type Assets } from "../client/manifest.js";
-import { deploymentSelector, type Cli } from "./convex.js";
+import type { Cli } from "./convex.js";
 import { main, VERSION_FILE } from "./main.js";
 
 /** What `npx convex run --component <name> --inline-query` prints when the component is missing. */
@@ -327,16 +327,15 @@ describe("deploy keys and selectors", () => {
     }
   });
 
-  test("--preview-name accepts a preview key and refuses any other", async () => {
+  test("--preview-name refuses production keys and fixed preview deployment keys", async () => {
     const refused = fake(app(site), { env: { CONVEX_DEPLOY_KEY: "prod:x|y" } });
     expect(await main([...DEPLOY, "--preview-name", "pr-7"], refused.cli)).toBe(1);
     expect(refused.events).toEqual([]);
     expect(refused.logs[refused.logs.length - 1]).toContain("the key set is a production key");
-    const accepted = fake(app(site), {
-      env: { CONVEX_DEPLOY_KEY: "preview:t:p|y" },
-      push: innerUpload,
-    });
-    expect(await main([...DEPLOY, "--preview-name", "pr-7"], accepted.cli)).toBe(0);
+    const fixed = fake(app(site), { env: { CONVEX_DEPLOY_KEY: "preview:other|y" } });
+    expect(await main([...DEPLOY, "--preview-name", "pr-7"], fixed.cli)).toBe(1);
+    expect(fixed.events).toEqual([]);
+    expect(fixed.logs[0]).toContain("one fixed deployment");
   });
 
   test("--preview-name without a key or a login names the preview key, before any process", async () => {
@@ -559,12 +558,13 @@ describe("deploy", () => {
     expect(logs[logs.length - 1]).toBe("npx convex deploy failed with exit code 1.");
   });
 
-  test("--preview-name goes to npx convex deploy and to every run", async () => {
-    const env = { CONVEX_DEPLOY_KEY: "preview:t:p|y" };
+  test("--preview-name with a login goes to npx convex deploy and to every run", async () => {
+    const env = { CONVEX_DEPLOYMENT: "dev:app" };
     const { cli, pushes, runs } = fake(app(site), { env, push: innerUpload });
     expect(await main([...DEPLOY, "--preview-name", "pr-7"], cli)).toBe(0);
     expect(pushes[0].slice(-2)).toEqual(["--preview-name", "pr-7"]);
     expect(pushes[0][2]).toContain("'--preview-name' 'pr-7'");
+    expect(runs.length).toBeGreaterThan(0);
     expect(runs.every((args) => args.slice(-2).join(" ") === "--preview-name pr-7")).toBe(true);
   });
 
@@ -573,7 +573,7 @@ describe("deploy", () => {
     const output = join(cwd, "github-output");
     writeFileSync(output, "earlier=1\n");
     const { cli, runs } = fake(cwd, {
-      env: { GITHUB_OUTPUT: output, CONVEX_DEPLOY_KEY: "preview:t:p|y" },
+      env: { GITHUB_OUTPUT: output, CONVEX_DEPLOYMENT: "dev:app" },
       push: innerUpload,
     });
     expect(await main([...DEPLOY, "--preview-name", "pr-7"], cli)).toBe(0);
@@ -603,12 +603,17 @@ describe("deploy", () => {
     );
   });
 
-  test("passes no selector to a self-hosted deployment", async () => {
-    const env = { CONVEX_SELF_HOSTED_URL: "http://127.0.0.1:3210" };
-    const { cli, pushes, runs } = fake(app(site), { env, push: innerUpload });
+  test("self-hosted publishing goes straight to the configured backend without a selector", async () => {
+    const env = { CONVEX_SELF_HOSTED_URL: CLOUD_URL, CONVEX_SELF_HOSTED_ADMIN_KEY: "local" };
+    const { cli, pushes, runs } = fake(app({ "dist/index.html": "Home" }), {
+      env,
+      push: innerUpload,
+    });
+    const requests = mockDeployment(cli, "local");
     expect(await main([...DEPLOY, "--preview-name", "pr-7"], cli)).toBe(0);
     expect(pushes[0]).toHaveLength(3);
-    expect(selectors(runs)).toEqual([]);
+    expect(runs).toEqual([]);
+    expect(requests).toContain("lib:finishVersion");
   });
 });
 
@@ -823,28 +828,169 @@ describe("upload", () => {
   });
 });
 
-describe("deploymentSelector", () => {
-  const selfHosted = { ".env.local": "CONVEX_SELF_HOSTED_URL=http://127.0.0.1:3210\n" };
-  const select = (files: Record<string, string>) => ({
-    production: deploymentSelector(fake(app(files)).cli, { kind: "production" }),
-    preview: deploymentSelector(fake(app(files)).cli, { kind: "preview", name: "pr-7" }),
-    dev: deploymentSelector(fake(app(files)).cli, { kind: "dev" }),
+/** A deployment serving a single file. All calls go through the real Distilled client. */
+function mockDeployment(cli: Cli, key: string) {
+  const storage = cli.fetch;
+  const calls: string[] = [];
+  const ok = (value: unknown) => Response.json({ status: "success", value });
+  cli.fetch = async (url, init) => {
+    const endpointUrl = new URL(url instanceof Request ? url.url : url);
+    if (endpointUrl.origin !== CLOUD_URL) return storage(url, init);
+    const endpoint = endpointUrl.pathname;
+    const body = init?.body && (await new Response(init.body).json());
+    expect(init?.redirect).toBe("error");
+    if (endpoint === "/api/run_test_function") {
+      expect(body).toMatchObject({ adminKey: key, componentId: "mount" });
+      return ok({ cloudUrl: CLOUD_URL, files: [["/index.html", fileUrl("storage-1")]] });
+    }
+    expect(new Headers(init?.headers).get("authorization")).toBe("Convex " + key);
+    if (endpoint === "/api/query") return ok([{ id: "mount", path: "hosting" }]);
+    if (endpoint === "/api/v1/get_canonical_urls") {
+      return Response.json({ convexSiteUrl: SITE_URL, convexCloudUrl: CLOUD_URL });
+    }
+    expect(endpoint).toBe("/api/function");
+    expect(body.componentPath).toBe("hosting");
+    calls.push(body.path);
+    if (body.path === "lib:generateUploadUrls") return ok(["https://upload/0"]);
+    if (body.path === "lib:knownFiles") return ok([]);
+    return ok(null);
+  };
+  return calls;
+}
+
+describe("deployment credentials", () => {
+  test.each([
+    ["prod:app|deploy", "url_for_key", { deployKey: "prod:app|deploy" }],
+    [
+      "project:t:p|project",
+      "provision_and_authorize",
+      { deploymentType: "prod", teamSlug: null, projectSlug: null },
+    ],
+    [
+      "preview:t:p|preview",
+      "authorize_preview",
+      {
+        previewName: "pr-7",
+        projectSelection: { kind: "teamAndProjectSlugs", teamSlug: "t", projectSlug: "p" },
+      },
+    ],
+  ] as const)("uploads and marks through Distilled with %s", async (key, operation, payload) => {
+    const cwd = app({ "dist/index.html": "Home", ".env.local": "CONVEX_DEPLOYMENT_TOKEN=" + key });
+    const { cli, runs, pushes, logs } = fake(cwd, { push: innerUpload });
+    const calls = mockDeployment(cli, operation === "url_for_key" ? key : "deployment-key");
+    const deployment = cli.fetch;
+    let resolutions = 0;
+    cli.fetch = async (url, init) => {
+      const endpoint = new URL(url instanceof Request ? url.url : url);
+      if (endpoint.origin !== "https://api.convex.dev") return deployment(url, init);
+      expect(pushes).toHaveLength(1);
+      expect(endpoint.pathname).toBe("/api/deployment/" + operation);
+      expect(init?.redirect).toBe("error");
+      expect(new Headers(init?.headers).get("authorization")).toBe("Bearer " + key);
+      expect(await new Response(init?.body).json()).toEqual(payload);
+      resolutions++;
+      return Response.json(
+        operation === "url_for_key"
+          ? CLOUD_URL
+          : {
+              url: CLOUD_URL,
+              adminKey: "deployment-key",
+              deploymentName: "happy-cat-123",
+              ...(operation === "authorize_preview" && { deploymentType: "preview" }),
+              reference: operation === "authorize_preview" ? "pr-7" : null,
+              isDefault: false,
+            },
+      );
+    };
+    const flags = operation === "authorize_preview" ? ["--preview-name", "pr-7"] : [];
+    expect(await main([...DEPLOY, ...flags], cli), logs.join("\n")).toBe(0);
+    expect(pushes[0].slice(3)).toEqual(flags);
+    expect(runs).toEqual([]);
+    expect(resolutions).toBe(2); // The inner upload and the parent command each resolve once.
+    expect(calls).toContain("lib:finishVersion");
+    expect(logs[logs.length - 1]).toContain(SITE_URL);
   });
 
-  test("production gets --prod, a preview --preview-name, and the development deployment none", () => {
-    expect(select({})).toEqual({
-      production: ["--prod"],
-      preview: ["--preview-name", "pr-7"],
-      dev: [],
+  test("refuses to publish to a production deployment returned for a preview", async () => {
+    const { cli, logs, runs } = fake(app(site), {
+      env: { CONVEX_DEPLOY_KEY: "preview:t:p|secret" },
+      push: innerUpload,
     });
+    let requests = 0;
+    cli.fetch = async () => {
+      requests++;
+      return Response.json({
+        url: CLOUD_URL,
+        adminKey: "deployment-key",
+        deploymentName: "happy-cat-123",
+        deploymentType: "prod",
+        reference: null,
+        isDefault: true,
+      });
+    };
+    expect(await main([...DEPLOY, "--preview-name", "pr-7"], cli)).toBe(1);
+    expect(requests).toBe(1);
+    expect(runs).toEqual([]);
+    expect(logs.join(" ")).toContain("non-preview deployment");
+    expect(existsSync(join(cli.cwd, VERSION_FILE))).toBe(false);
   });
 
-  test("a deploy key changes nothing: the Convex CLI lets it win over the selector", () => {
-    const keyed = { ".env.local": "CONVEX_DEPLOY_KEY=prod:happy-cat-123|secret\n" };
-    expect(select(keyed)).toEqual(select({}));
+  test("reports that the push landed if the key stops working before the site URL lookup", async () => {
+    const key = "prod:app|deploy";
+    const { cli, logs } = fake(app({ "dist/index.html": "Home" }), {
+      env: { CONVEX_DEPLOY_KEY: key },
+      push: innerUpload,
+    });
+    mockDeployment(cli, key);
+    const deployment = cli.fetch;
+    let lookups = 0;
+    cli.fetch = async (url, init) => {
+      const endpoint = new URL(url instanceof Request ? url.url : url);
+      if (endpoint.origin !== "https://api.convex.dev") return deployment(url, init);
+      if (++lookups === 1) return Response.json(CLOUD_URL);
+      return Response.json({ code: "Forbidden", message: "secret" }, { status: 403 });
+    };
+    expect(await main(DEPLOY, cli)).toBe(1);
+    expect(logs[logs.length - 1]).toMatch(
+      /^Deployed version .+, but reading the site URL failed: .*Forbidden/,
+    );
+    expect(logs.join(" ")).not.toContain("secret");
+    expect(lookups).toBe(2);
   });
 
-  test("a self-hosted deployment takes no selector", () => {
-    expect(select(selfHosted)).toEqual({ production: [], preview: [], dev: [] });
+  test("denied preview access stops without another target, a retry, or a secret in the error", async () => {
+    const { cli, logs, runs } = fake(app(site), {
+      env: { CONVEX_DEPLOY_KEY: "preview:t:p|secret" },
+      push: innerUpload,
+    });
+    let requests = 0;
+    cli.fetch = async () => {
+      requests++;
+      return Response.json({ code: "Forbidden", message: "secret" }, { status: 403 });
+    };
+    expect(await main([...DEPLOY, "--preview-name", "pr-7"], cli)).toBe(1);
+    expect(requests).toBe(1);
+    expect(runs).toEqual([]);
+    expect(logs.join(" ")).toContain("Forbidden");
+    expect(logs.join(" ")).not.toContain("secret");
+    expect(existsSync(join(cli.cwd, VERSION_FILE))).toBe(false);
+  });
+
+  test("rejects ambiguous credentials before the build", async () => {
+    for (const env of [
+      { CONVEX_SELF_HOSTED_URL: CLOUD_URL },
+      { CONVEX_SELF_HOSTED_ADMIN_KEY: "private" },
+      {
+        CONVEX_SELF_HOSTED_URL: CLOUD_URL,
+        CONVEX_SELF_HOSTED_ADMIN_KEY: "private",
+        CONVEX_DEPLOYMENT: "dev:app",
+      },
+      { CONVEX_DEPLOY_KEY: "preview:t:p|private" },
+    ]) {
+      const { cli, events } = fake(app(site));
+      cli.env = env;
+      expect(await main(DEPLOY, cli)).toBe(1);
+      expect(events).toEqual([]);
+    }
   });
 });
