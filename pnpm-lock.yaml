@@ -249,7 +249,7 @@ overrides:
   '@alchemy.run/convex>alchemy': 2.0.0-beta.88
   '@distilled.cloud/convex>@distilled.cloud/core': 1.0.0-rc.23
   semver@6: 6.3.2
-  ws: 8.23.1
+  ws: 8.23.4
   vite: npm:@voidzero-dev/vite-plus-core@1.5.1
   vitest: 5.1.0
 
@@ -499,7 +499,7 @@ importers:
     devDependencies:
       '@alchemy.run/convex':
         specifier: 'catalog:'
-        version: https://pkg.alchemy.run/@alchemy.run/convex/edbddb6(alchemy@2.0.0-beta.88(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@types/node@24.19.2)(@types/react@19.3.0)(effect@4.2.0)(esbuild@0.28.1)(jiti@2.7.0)(typescript@7.0.2)(ws@8.23.1))(convex@1.51.2(react@19.3.0))(effect@4.2.0)
+        version: https://pkg.alchemy.run/@alchemy.run/convex/edbddb6(alchemy@2.0.0-beta.88(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@types/node@24.19.2)(@types/react@19.3.0)(effect@4.2.0)(esbuild@0.28.1)(jiti@2.7.0)(typescript@7.0.2)(ws@8.23.4))(convex@1.51.2(react@19.3.0))(effect@4.2.0)
       '@distilled.cloud/convex':
         specifier: 'catalog:'
         version: https://pkg.distilled.cloud/@distilled.cloud/convex/-/9e0d136a7b2431bfd8b2cbdabca3fefeefe22b7e16fe129fd0c67bbe4d0f58cc.tgz(effect@4.2.0)
@@ -511,7 +511,7 @@ importers:
         version: 24.19.2
       alchemy:
         specifier: 'catalog:'
-        version: 2.0.0-beta.88(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@types/node@24.19.2)(@types/react@19.3.0)(effect@4.2.0)(esbuild@0.28.1)(jiti@2.7.0)(typescript@7.0.2)(ws@8.23.1)
+        version: 2.0.0-beta.88(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@types/node@24.19.2)(@types/react@19.3.0)(effect@4.2.0)(esbuild@0.28.1)(jiti@2.7.0)(typescript@7.0.2)(ws@8.23.4)
       convex:
         specifier: 'catalog:'
         version: 1.51.2(react@19.3.0)
@@ -2618,7 +2618,7 @@ packages:
       '@effect/platform-bun': ~4.2.0
       '@effect/platform-node': ~4.2.0
       effect: ~4.2.0
-      ws: 8.23.1
+      ws: 8.23.4
     peerDependenciesMeta:
       '@alchemy.run/frontend-frameworks':
         optional: true
@@ -3017,8 +3017,8 @@ packages:
   js-tokens@4.0.0:
     resolution: {integrity: sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ==}
 
-  js-yaml@4.3.2:
-    resolution: {integrity: sha512-SFNOvSJ+Dgf/9An904Yx+CgSlIPCkIpao4qo51lpee25TIRejdH3rhR4EZMGoNx3/TP3O+wzWuiTFl4sqbltzA==}
+  js-yaml@4.3.3:
+    resolution: {integrity: sha512-Ba8qCsNXxvfnGJyExbqwstn5IFwq8XC2HkzWmJasttDy0B+wDPhZ6CfwcSpSUcgjChic8VBPQG0yumFhofT0rQ==}
     hasBin: true
 
   jsesc@3.1.0:
@@ -3636,8 +3636,8 @@ packages:
       '@cloudflare/workers-types':
         optional: true
 
-  ws@8.23.1:
-    resolution: {integrity: sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==}
+  ws@8.23.4:
+    resolution: {integrity: sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -3689,11 +3689,11 @@ packages:
 
 snapshots:
 
-  '@alchemy.run/convex@https://pkg.alchemy.run/@alchemy.run/convex/edbddb6(alchemy@2.0.0-beta.88(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@types/node@24.19.2)(@types/react@19.3.0)(effect@4.2.0)(esbuild@0.28.1)(jiti@2.7.0)(typescript@7.0.2)(ws@8.23.1))(convex@1.51.2(react@19.3.0))(effect@4.2.0)':
+  '@alchemy.run/convex@https://pkg.alchemy.run/@alchemy.run/convex/edbddb6(alchemy@2.0.0-beta.88(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@types/node@24.19.2)(@types/react@19.3.0)(effect@4.2.0)(esbuild@0.28.1)(jiti@2.7.0)(typescript@7.0.2)(ws@8.23.4))(convex@1.51.2(react@19.3.0))(effect@4.2.0)':
     dependencies:
       '@distilled.cloud/core': 1.0.0-rc.23(effect@4.2.0)
       '@noble/ciphers': 2.4.0
-      alchemy: 2.0.0-beta.88(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@types/node@24.19.2)(@types/react@19.3.0)(effect@4.2.0)(esbuild@0.28.1)(jiti@2.7.0)(typescript@7.0.2)(ws@8.23.1)
+      alchemy: 2.0.0-beta.88(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@types/node@24.19.2)(@types/react@19.3.0)(effect@4.2.0)(esbuild@0.28.1)(jiti@2.7.0)(typescript@7.0.2)(ws@8.23.4)
       convex: 1.51.2(react@19.3.0)
       effect: 4.2.0
       esbuild: 0.27.0
@@ -3841,7 +3841,7 @@ snapshots:
       vite: '@voidzero-dev/vite-plus-core@1.5.1(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1)'
       workerd: 1.20261006.1
       wrangler: 4.148.0(@types/node@24.19.2)
-      ws: 8.23.1
+      ws: 8.23.4
     transitivePeerDependencies:
       - '@types/node'
       - bufferutil
@@ -3941,7 +3941,7 @@ snapshots:
     dependencies:
       '@types/ws': 8.18.2
       effect: 4.2.0
-      ws: 8.23.1
+      ws: 8.23.4
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -5174,7 +5174,7 @@ snapshots:
       sirv: 3.0.2
       tinyrainbow: 3.2.0
       vitest: 5.1.0(@edge-runtime/vm@5.0.0)(@types/node@24.19.2)(@vitest/browser-preview@5.1.0)(@vitest/ui@5.1.0)(@voidzero-dev/vite-plus-core@1.5.1(@types/node@24.19.2)(esbuild@0.28.1)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(esbuild@0.28.1)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1)
-      ws: 8.23.1
+      ws: 8.23.4
     transitivePeerDependencies:
       - '@arethetypeswrong/core'
       - '@types/node'
@@ -5358,7 +5358,7 @@ snapshots:
       json-schema-traverse: 0.4.1
       uri-js: 4.4.1
 
-  alchemy@2.0.0-beta.88(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@types/node@24.19.2)(@types/react@19.3.0)(effect@4.2.0)(esbuild@0.28.1)(jiti@2.7.0)(typescript@7.0.2)(ws@8.23.1):
+  alchemy@2.0.0-beta.88(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(@types/node@24.19.2)(@types/react@19.3.0)(effect@4.2.0)(esbuild@0.28.1)(jiti@2.7.0)(typescript@7.0.2)(ws@8.23.4):
     dependencies:
       '@alchemy.run/node-utils': 2.0.0-beta.88(effect@4.2.0)
       '@alchemy.run/sigil': 0.1.0-alpha.5(@types/react@19.3.0)
@@ -5373,7 +5373,7 @@ snapshots:
       yaml: 2.9.1
     optionalDependencies:
       '@effect/platform-node': 4.2.0(effect@4.2.0)(redis@6.4.0)
-      ws: 8.23.1
+      ws: 8.23.4
     transitivePeerDependencies:
       - '@arethetypeswrong/core'
       - '@types/node'
@@ -5496,7 +5496,7 @@ snapshots:
     dependencies:
       esbuild: 0.27.0
       prettier: 3.9.10
-      ws: 8.23.1
+      ws: 8.23.4
     optionalDependencies:
       react: 19.3.0
     transitivePeerDependencies:
@@ -5760,7 +5760,7 @@ snapshots:
 
   js-tokens@4.0.0: {}
 
-  js-yaml@4.3.2:
+  js-yaml@4.3.3:
     dependencies:
       argparse: 2.0.1
 
@@ -5865,7 +5865,7 @@ snapshots:
       sharp: 0.35.4(@types/node@24.19.2)
       undici: 7.29.1
       workerd: 1.20261006.1
-      ws: 8.23.1
+      ws: 8.23.4
       youch: 4.1.0-beta.10
     transitivePeerDependencies:
       - '@types/node'
@@ -6414,14 +6414,14 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  ws@8.23.1: {}
+  ws@8.23.4: {}
 
   xmlbuilder2@4.0.3:
     dependencies:
       '@oozcitak/dom': 2.0.2
       '@oozcitak/infra': 2.0.2
       '@oozcitak/util': 10.0.0
-      js-yaml: 4.3.2
+      js-yaml: 4.3.3
 
   yallist@3.1.1: {}
 
