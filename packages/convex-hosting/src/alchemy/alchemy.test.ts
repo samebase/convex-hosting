@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fromToken } from "@distilled.cloud/convex/Credentials";
 import * as NodeServices from "@effect/platform-node/NodeServices";
+import * as Artifacts from "alchemy/Artifacts";
 import * as Effect from "effect/Effect";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpClient from "effect/http/HttpClient";
@@ -245,11 +246,43 @@ function deploy(rootDir: string, previous?: SiteAttributes, pushed = "", served?
   const olds = served ? { ...props, options: { component: served } } : undefined;
   return Effect.runPromise(
     publish(props, previous, olds).pipe(
+      Effect.provide(Artifacts.scopedArtifacts("Site")),
+      Artifacts.provideFreshArtifactStore,
       Effect.provide(fromToken(Redacted.make("stack"))),
       Effect.provide(FetchHttpClient.layer),
     ),
   );
 }
+
+test("only the two passes of one install share a Vite build", async () => {
+  const { rootDir, write } = app();
+  const backend = { url, adminKey: Redacted.make("test") };
+  const build = vi.spyOn(builder, "build").mockResolvedValue(join(rootDir, "dist"));
+  vi.spyOn(publishing, "upload")
+    .mockResolvedValueOnce("missing")
+    .mockImplementation(async () => {
+      write(".convex-hosting/version.js", "export const assets = {};");
+    });
+  const deploySite = (revision: string) =>
+    Effect.runPromise(
+      Effect.gen(function* () {
+        const props = { backend, rootDir, revision, options: {}, pushed: "" };
+        const first = yield* publish(props);
+        if (first.missing) yield* publish({ ...props, pushed: "installed" }, first);
+      }).pipe(
+        Effect.provide(Artifacts.scopedArtifacts("Site")),
+        Artifacts.provideFreshArtifactStore,
+        Effect.provide(fromToken(Redacted.make("unused"))),
+        Effect.provide(FetchHttpClient.layer),
+      ),
+    );
+  await deploySite("A");
+  expect(build).toHaveBeenCalledTimes(1);
+  await deploySite("B");
+  // Vite overwrote A's files in the same output directory.
+  await deploySite("A");
+  expect(build).toHaveBeenCalledTimes(3);
+});
 
 test("the publisher checks the target with the stack credential before building or minting a key", async () => {
   const { rootDir } = app();

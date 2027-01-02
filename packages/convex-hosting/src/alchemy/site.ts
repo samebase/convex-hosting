@@ -8,6 +8,7 @@ import {
   deleteDeployKey,
   getDeployment,
 } from "@distilled.cloud/convex/management";
+import * as Artifacts from "alchemy/Artifacts";
 import * as Provider from "alchemy/Provider";
 import { Resource } from "alchemy/Resource";
 import * as Clock from "effect/Clock";
@@ -87,9 +88,6 @@ const hostingKey = Effect.fn(function* (deploymentName: string) {
   ).pipe(Effect.map(({ deployKey }) => deployKey));
 });
 
-/** A new app runs twice before its upload: the second run takes the build of the first. */
-const builds = new Map<string, string>();
-
 /**
  * One run of the site. A new revision is built and uploaded, and its version
  * file returned for the functions to import. The run after the push that
@@ -100,7 +98,11 @@ export const publish = Effect.fn(function* (
   { deployment, backend, rootDir, options, revision, pushed }: SiteProps,
   previous: SiteAttributes = {},
   olds?: SiteProps,
-): Effect.fn.Return<SiteAttributes, PublishFailed, Credentials | HttpClient.HttpClient> {
+): Effect.fn.Return<
+  SiteAttributes,
+  PublishFailed,
+  Credentials | HttpClient.HttpClient | Artifacts.Artifacts
+> {
   const uploaded = previous.file;
   const target = deployment ?? backend;
   if (!target)
@@ -143,16 +145,15 @@ export const publish = Effect.fn(function* (
     return { file: uploaded };
   }
 
-  const key = cwd + "\n" + revision;
-  let directory = builds.get(key);
-  if (directory === undefined) {
-    directory = yield* Effect.tryPromise({
-      try: (signal) => build(cwd, url, signal),
-      catch: failed,
-    });
-    builds.set(key, directory);
-    recordBuild(cwd, revision, resolve(cwd, directory));
-  }
+  // The install push and upload share a build. A later deploy can overwrite its directory.
+  const directory = yield* Effect.tryPromise({
+    try: async (signal) => {
+      const directory = await build(cwd, url, signal);
+      recordBuild(cwd, revision, resolve(cwd, directory));
+      return directory;
+    },
+    catch: failed,
+  }).pipe(Artifacts.cached("vite:" + revision));
   const versionId = randomUUID();
   const uploadOptions: UploadOptions = {
     dist: directory,
